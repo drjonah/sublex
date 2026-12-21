@@ -22,6 +22,8 @@ struct Word: Codable, Identifiable, Equatable, Hashable {
 
     var isCulture: Bool { category == .culture }
     var tag: String { isCulture ? "CULTURE" : partOfSpeech }
+    /// Archive history uses a lowercase culture label, matching the mockup.
+    var historyTag: String { isCulture ? "culture" : partOfSpeech }
 
     var shareText: String {
         var text = "\(word) \(phonetic) · \(tag)\n\(definition)\n\"\(example)\""

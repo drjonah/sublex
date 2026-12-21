@@ -3,6 +3,7 @@ import SwiftUI
 struct TodayView: View {
     @ObservedObject var model: AppModel
     @Environment(\.openURL) private var openURL
+    @State private var showBookmark = false
 
     var body: some View {
         ZStack {
@@ -27,6 +28,11 @@ struct TodayView: View {
         }
         .animation(.easeInOut(duration: 0.3), value: model.today?.id)
         .sensoryFeedback(.success, trigger: model.isLearned)
+        .sheet(isPresented: $showBookmark) {
+            if let word = model.today {
+                BookmarkSheet(model: model, wordID: word.id)
+            }
+        }
     }
 
     private var header: some View {
@@ -38,8 +44,10 @@ struct TodayView: View {
             HStack(spacing: 14) {
                 if let word = model.today {
                     ShareLink(item: word.shareText) { Image(systemName: "square.and.arrow.up") }
-                    Button {} label: { Image(systemName: "bookmark") }
-                        .accessibilityLabel("Add to list")
+                    Button { showBookmark = true } label: {
+                        Image(systemName: model.isSaved(word.id) ? "bookmark.fill" : "bookmark")
+                    }
+                    .accessibilityLabel("Add to list")
                 }
                 HStack(spacing: 4) {
                     Image(systemName: "flame")
