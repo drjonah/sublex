@@ -6,6 +6,7 @@ enum AppTab: String {
 
 struct RootView: View {
     @ObservedObject var model: AppModel
+    @ObservedObject var notifications: NotificationManager
     @Environment(\.scenePhase) private var scenePhase
     @State private var tab: AppTab = DemoSeed.wantsArchive || DemoSeed.wantsSettings ? .archive : .today
     @State private var showSettings = DemoSeed.wantsSettings
@@ -20,7 +21,7 @@ struct RootView: View {
                     NavigationStack {
                         ArchiveView(model: model, showSettings: $showSettings)
                             .navigationDestination(isPresented: $showSettings) {
-                                SettingsView(model: model)
+                                SettingsView(model: model, notifications: notifications)
                             }
                     }
                 }
@@ -32,9 +33,19 @@ struct RootView: View {
         }
         .background(Theme.background.ignoresSafeArea())
         .preferredColorScheme(model.settings.appearance.colorScheme)
-        .task { await model.syncFeed() }
+        .task {
+            await notifications.refreshStatus()
+            if notifications.authorizationStatus == .notDetermined {
+                await notifications.requestAuthorization()
+            }
+            model.syncNotifications()
+            await model.syncFeed()
+        }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { model.refresh() }
+            if phase == .active {
+                model.refresh()
+                Task { await notifications.refreshStatus() }
+            }
         }
         .onChange(of: tab) { _, _ in
             if tab != .archive { showSettings = false }

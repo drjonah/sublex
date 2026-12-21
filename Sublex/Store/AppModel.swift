@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import WidgetKit
 
 @MainActor
 final class AppModel: ObservableObject {
@@ -10,17 +11,23 @@ final class AppModel: ObservableObject {
     private let store: ProgressStore
     private let listsStore: ListsStore
     private let settingsStore: SettingsStore
+    private let widgetStore: WidgetSnapshotStore
     private var engine: QueueEngine
     private let clock: () -> Date
     private let sync: FeedSync?
+    var notifications: NotificationManager?
 
     init(words: [Word], store: ProgressStore, engine: QueueEngine = QueueEngine(),
          listsStore: ListsStore = ListsStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("unused-lists.json")),
          settingsStore: SettingsStore = SettingsStore(defaults: UserDefaults(suiteName: "app.sublex.isolated.\(UUID().uuidString)") ?? .standard),
+         widgetStore: WidgetSnapshotStore = WidgetSnapshotStore(defaults: UserDefaults(suiteName: "app.sublex.widget.\(UUID().uuidString)") ?? .standard),
+         notifications: NotificationManager? = nil,
          sync: FeedSync? = nil, clock: @escaping () -> Date = Date.init) {
         self.store = store
         self.listsStore = listsStore
         self.settingsStore = settingsStore
+        self.widgetStore = widgetStore
+        self.notifications = notifications
         self.clock = clock
         self.sync = sync
         for w in words { self.words[w.id] = w }
@@ -48,9 +55,15 @@ final class AppModel: ObservableObject {
     var streak: Int { state.streak }
     var date: Date { clock() }
 
-    func learn() { mutate { engine.learn(&$0, now: clock()) } }
+    func learn() {
+        mutate { engine.learn(&$0, now: clock()) }
+        notifications?.cancelToday()
+    }
     func skip() { mutate { engine.skip(&$0) } }
-    func refresh() { mutate { engine.rollover(&$0, now: clock()) } }
+    func refresh() {
+        mutate { engine.rollover(&$0, now: clock()) }
+        syncNotifications()
+    }
 
     func syncFeed() async {
         guard let sync else { return }
@@ -182,6 +195,9 @@ final class AppModel: ObservableObject {
             mutate { engine.realignForMix(&$0) }
         } else if dropChanged {
             refresh()
+        } else {
+            publishWidget()
+            syncNotifications()
         }
     }
 
@@ -192,7 +208,25 @@ final class AppModel: ObservableObject {
         persist()
     }
 
-    private func persist() { store.save(state) }
+    private func persist() {
+        store.save(state)
+        publishWidget()
+        syncNotifications()
+    }
 
     private func persistLists() { listsStore.save(ListsState(lists: lists)) }
+
+    func publishWidget() {
+        widgetStore.save(WidgetSnapshot.make(
+            word: today,
+            isLearned: isLearned,
+            display: settings.widgetDisplay,
+            now: clock()
+        ))
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    func syncNotifications() {
+        notifications?.reschedule(word: today, isLearned: isLearned, settings: settings, now: clock())
+    }
 }

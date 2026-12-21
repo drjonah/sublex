@@ -1,6 +1,6 @@
 import Foundation
 
-/// Custom lists persistence. `fileURL` moves to the App Group container in M3.
+/// Custom lists persistence.
 struct ListsStore {
     var fileURL: URL
 

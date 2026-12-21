@@ -17,6 +17,11 @@ targets:
       - path: Sublex
       - path: data/words.json
         buildPhase: resources
+    entitlements:
+      path: Sublex/Sublex.entitlements
+    dependencies:
+      - target: SublexWidgetExtension
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.sublex.Sublex
@@ -24,6 +29,31 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_CFBundleDisplayName: Sublex
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        CODE_SIGN_ENTITLEMENTS: Sublex/Sublex.entitlements
+  SublexWidgetExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: SublexWidget
+        excludes:
+          - Info.plist
+      - path: Sublex/Models/Word.swift
+      - path: Sublex/Models/WidgetSnapshot.swift
+      - path: Sublex/Store/AppGroup.swift
+      - path: Sublex/Store/WidgetSnapshotStore.swift
+    entitlements:
+      path: SublexWidget/SublexWidget.entitlements
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.sublex.Sublex.widget
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: SublexWidget/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Sublex
+        INFOPLIST_KEY_NSExtension_NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        CODE_SIGN_ENTITLEMENTS: SublexWidget/SublexWidget.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
   SublexTests:
     type: bundle.unit-test
     platform: iOS
@@ -40,6 +70,7 @@ schemes:
     build:
       targets:
         Sublex: all
+        SublexWidgetExtension: all
     test:
       targets:
         - SublexTests
