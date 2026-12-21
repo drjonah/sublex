@@ -4,22 +4,38 @@ import SwiftUI
 @MainActor
 final class AppModel: ObservableObject {
     @Published private(set) var state: QueueState
+    @Published private(set) var lists: [WordList]
+    @Published var settings: AppSettings
     private(set) var words: [String: Word] = [:]
     private let store: ProgressStore
-    private let engine: QueueEngine
+    private let listsStore: ListsStore
+    private let settingsStore: SettingsStore
+    private var engine: QueueEngine
     private let clock: () -> Date
     private let sync: FeedSync?
 
     init(words: [Word], store: ProgressStore, engine: QueueEngine = QueueEngine(),
+         listsStore: ListsStore = ListsStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("unused-lists.json")),
+         settingsStore: SettingsStore = SettingsStore(defaults: UserDefaults(suiteName: "app.sublex.isolated.\(UUID().uuidString)") ?? .standard),
          sync: FeedSync? = nil, clock: @escaping () -> Date = Date.init) {
         self.store = store
-        self.engine = engine
+        self.listsStore = listsStore
+        self.settingsStore = settingsStore
         self.clock = clock
         self.sync = sync
         for w in words { self.words[w.id] = w }
+        var engine = engine
+        engine.register(words)
+        let loadedSettings = settingsStore.load()
+        engine.mix = loadedSettings.wordMix
+        engine.dropTime = loadedSettings.dropTimeInterval
+        self.engine = engine
+        self.settings = loadedSettings
+        self.lists = listsStore.load().lists
         if var saved = store.load() {
             engine.appendNew(words, to: &saved)
             engine.rollover(&saved, now: clock())
+            engine.realignForMix(&saved)
             state = saved
         } else {
             state = engine.seeded(words: words, now: clock())
@@ -41,7 +57,132 @@ final class AppModel: ObservableObject {
         let fetched = await sync.fetch(now: clock())
         guard !fetched.isEmpty else { return }
         for w in fetched { words[w.id] = w }
+        engine.register(fetched)
         mutate { engine.appendNew(fetched, to: &$0) }
+    }
+
+    // MARK: History
+
+    func history(query: String = "") -> [HistoryEntry] {
+        HistoryBank.entries(learned: state.learned, words: words, query: query)
+    }
+
+    // MARK: Lists
+
+    func isSaved(_ wordID: String) -> Bool {
+        lists.contains { $0.contains(wordID) }
+    }
+
+    func listsContaining(_ wordID: String) -> [WordList] {
+        lists.filter { $0.contains(wordID) }
+    }
+
+    @discardableResult
+    func createList(named name: String) -> WordList? {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        let list = WordList(name: trimmed, createdAt: clock())
+        lists.append(list)
+        persistLists()
+        return list
+    }
+
+    func renameList(_ id: UUID, to name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let index = lists.firstIndex(where: { $0.id == id }) else { return }
+        lists[index].name = trimmed
+        persistLists()
+    }
+
+    func deleteList(_ id: UUID) {
+        lists.removeAll { $0.id == id }
+        persistLists()
+    }
+
+    func addWord(_ wordID: String, to listID: UUID) {
+        guard words[wordID] != nil, let index = lists.firstIndex(where: { $0.id == listID }) else { return }
+        guard !lists[index].wordIDs.contains(wordID) else { return }
+        lists[index].wordIDs.append(wordID)
+        persistLists()
+    }
+
+    func removeWord(_ wordID: String, from listID: UUID) {
+        guard let index = lists.firstIndex(where: { $0.id == listID }) else { return }
+        lists[index].wordIDs.removeAll { $0 == wordID }
+        persistLists()
+    }
+
+    func toggleWord(_ wordID: String, in listID: UUID) {
+        if lists.first(where: { $0.id == listID })?.contains(wordID) == true {
+            removeWord(wordID, from: listID)
+        } else {
+            addWord(wordID, to: listID)
+        }
+    }
+
+    func words(in list: WordList) -> [Word] {
+        list.wordIDs.compactMap { words[$0] }
+    }
+
+    func exportText(for list: WordList) -> String {
+        list.formattedText(words: words)
+    }
+
+    // MARK: Settings
+
+    func updateSettings(_ change: (inout AppSettings) -> Void) {
+        var next = settings
+        change(&next)
+        apply(next)
+    }
+
+    func setAppearance(_ mode: AppearanceMode) {
+        updateSettings { $0.appearance = mode }
+    }
+
+    func setDropTime(_ date: Date) {
+        let comps = Calendar.current.dateComponents([.hour, .minute], from: date)
+        updateSettings {
+            $0.dropHour = comps.hour ?? 7
+            $0.dropMinute = comps.minute ?? 0
+        }
+    }
+
+    func setWordMix(_ mix: WordMix) {
+        updateSettings { $0.wordMix = mix }
+    }
+
+    func setNudgeIntensity(_ intensity: NudgeIntensity) {
+        updateSettings { $0.nudgeIntensity = intensity }
+    }
+
+    func setQuietHours(start: Date, end: Date) {
+        let startComps = Calendar.current.dateComponents([.hour, .minute], from: start)
+        let endComps = Calendar.current.dateComponents([.hour, .minute], from: end)
+        updateSettings {
+            $0.quietStartHour = startComps.hour ?? 22
+            $0.quietStartMinute = startComps.minute ?? 0
+            $0.quietEndHour = endComps.hour ?? 7
+            $0.quietEndMinute = endComps.minute ?? 0
+        }
+    }
+
+    func setWidgetDisplay(_ display: WidgetDisplay) {
+        updateSettings { $0.widgetDisplay = display }
+    }
+
+    private func apply(_ next: AppSettings) {
+        let mixChanged = next.wordMix != settings.wordMix
+        let dropChanged = next.dropHour != settings.dropHour || next.dropMinute != settings.dropMinute
+        settings = next
+        settingsStore.save(next)
+        engine.mix = next.wordMix
+        engine.dropTime = next.dropTimeInterval
+        if mixChanged {
+            mutate { engine.realignForMix(&$0) }
+        } else if dropChanged {
+            refresh()
+        }
     }
 
     private func mutate(_ change: (inout QueueState) -> Void) {
@@ -52,4 +193,6 @@ final class AppModel: ObservableObject {
     }
 
     private func persist() { store.save(state) }
+
+    private func persistLists() { listsStore.save(ListsState(lists: lists)) }
 }

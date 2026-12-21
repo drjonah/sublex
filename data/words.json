@@ -663,5 +663,613 @@
         "url": "https://www.youtube.com/results?search_query=overton+window+explained"
       }
     ]
+  },
+  {
+    "id": "defenestrate",
+    "word": "defenestrate",
+    "phonetic": "/diːˈfɛn.ɪ.streɪt/",
+    "partOfSpeech": "v.",
+    "category": "vocab",
+    "definition": "To throw someone or something out of a window.",
+    "example": "The editor threatened to defenestrate the manuscript.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/defenestrate"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/defenestrate"
+      }
+    ]
+  },
+  {
+    "id": "gossamer",
+    "word": "gossamer",
+    "phonetic": "/ˈɡɒs.ə.mər/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Extremely light, thin, and delicate.",
+    "example": "A gossamer mist hung over the lake at dawn.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/gossamer"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/gossamer"
+      }
+    ]
+  },
+  {
+    "id": "languid",
+    "word": "languid",
+    "phonetic": "/ˈlæŋ.ɡwɪd/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Slow and relaxed; lacking energy or vitality.",
+    "example": "They spent a languid afternoon on the porch.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/languid"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/languid"
+      }
+    ]
+  },
+  {
+    "id": "nascent",
+    "word": "nascent",
+    "phonetic": "/ˈnæs.ənt/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Just coming into existence and beginning to develop.",
+    "example": "The nascent studio had only two employees.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/nascent"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/nascent"
+      }
+    ]
+  },
+  {
+    "id": "prosaic",
+    "word": "prosaic",
+    "phonetic": "/proʊˈzeɪ.ɪk/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Commonplace or dull; lacking imagination.",
+    "example": "The report reduced a wild idea to prosaic bullet points.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/prosaic"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/prosaic"
+      }
+    ]
+  },
+  {
+    "id": "redolent",
+    "word": "redolent",
+    "phonetic": "/ˈrɛd.əl.ənt/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Strongly reminiscent or suggestive of something; fragrant.",
+    "example": "The kitchen was redolent of rosemary and bread.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/redolent"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/redolent"
+      }
+    ]
+  },
+  {
+    "id": "surreptitious",
+    "word": "surreptitious",
+    "phonetic": "/ˌsʌr.əpˈtɪʃ.əs/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Kept secret, especially because it would not be approved of.",
+    "example": "She took a surreptitious glance at her phone.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/surreptitious"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/surreptitious"
+      }
+    ]
+  },
+  {
+    "id": "trenchant",
+    "word": "trenchant",
+    "phonetic": "/ˈtrɛn.tʃənt/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Vigorous or incisive in expression or style.",
+    "example": "His trenchant review ended the debate.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/trenchant"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/trenchant"
+      }
+    ]
+  },
+  {
+    "id": "veracity",
+    "word": "veracity",
+    "phonetic": "/vəˈræs.ɪ.ti/",
+    "partOfSpeech": "n.",
+    "category": "vocab",
+    "definition": "Conformity to facts; accuracy or truthfulness.",
+    "example": "The committee questioned the veracity of the claim.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/veracity"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/veracity"
+      }
+    ]
+  },
+  {
+    "id": "wistful",
+    "word": "wistful",
+    "phonetic": "/ˈwɪst.fəl/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Having or showing a feeling of vague or regretful longing.",
+    "example": "She gave a wistful smile at the old photograph.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/wistful"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/wistful"
+      }
+    ]
+  },
+  {
+    "id": "zephyr",
+    "word": "zephyr",
+    "phonetic": "/ˈzɛf.ər/",
+    "partOfSpeech": "n.",
+    "category": "vocab",
+    "definition": "A soft, gentle breeze.",
+    "example": "A zephyr moved the curtains and cooled the room.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/zephyr"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/zephyr"
+      }
+    ]
+  },
+  {
+    "id": "acerbic",
+    "word": "acerbic",
+    "phonetic": "/əˈsɜːr.bɪk/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Sharp and forthright in speech or tone.",
+    "example": "Her acerbic wit made the interview unforgettable.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/acerbic"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/acerbic"
+      }
+    ]
+  },
+  {
+    "id": "bucolic",
+    "word": "bucolic",
+    "phonetic": "/bjuːˈkɒl.ɪk/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Relating to the pleasant aspects of the countryside.",
+    "example": "They rented a bucolic cottage for the summer.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/bucolic"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/bucolic"
+      }
+    ]
+  },
+  {
+    "id": "didactic",
+    "word": "didactic",
+    "phonetic": "/daɪˈdæk.tɪk/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Intended to teach, often in a moralizing way.",
+    "example": "The novel was too didactic to feel alive.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/didactic"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/didactic"
+      }
+    ]
+  },
+  {
+    "id": "ebullient",
+    "word": "ebullient",
+    "phonetic": "/ɪˈbʌl.i.ənt/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Cheerful and full of energy.",
+    "example": "The ebullient host greeted every guest by name.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/ebullient"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/ebullient"
+      }
+    ]
+  },
+  {
+    "id": "fastidious",
+    "word": "fastidious",
+    "phonetic": "/fæˈstɪd.i.əs/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Very attentive to accuracy and detail; hard to please.",
+    "example": "A fastidious typesetter, she kerned every headline.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/fastidious"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/fastidious"
+      }
+    ]
+  },
+  {
+    "id": "gregarious",
+    "word": "gregarious",
+    "phonetic": "/ɡrɪˈɡɛər.i.əs/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Fond of company; sociable.",
+    "example": "He is gregarious at parties and quiet at home.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/gregarious"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/gregarious"
+      }
+    ]
+  },
+  {
+    "id": "iconoclast",
+    "word": "iconoclast",
+    "phonetic": "/aɪˈkɒn.ə.klæst/",
+    "partOfSpeech": "n.",
+    "category": "vocab",
+    "definition": "A person who attacks cherished beliefs or institutions.",
+    "example": "The young iconoclast questioned every house rule.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/iconoclast"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/iconoclast"
+      }
+    ]
+  },
+  {
+    "id": "juxtapose",
+    "word": "juxtapose",
+    "phonetic": "/ˈdʒʌk.stə.poʊz/",
+    "partOfSpeech": "v.",
+    "category": "vocab",
+    "definition": "To place close together for contrasting effect.",
+    "example": "The film juxtaposes silence with sudden noise.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/juxtapose"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/juxtapose"
+      }
+    ]
+  },
+  {
+    "id": "soliloquy",
+    "word": "soliloquy",
+    "phonetic": "/səˈlɪl.ə.kwi/",
+    "partOfSpeech": "n.",
+    "category": "vocab",
+    "definition": "A speech in which a character speaks thoughts aloud while alone.",
+    "example": "Hamlet's soliloquy still stops the room.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/soliloquy"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/soliloquy"
+      }
+    ]
+  },
+  {
+    "id": "parasocial",
+    "word": "parasocial",
+    "phonetic": "/ˌpær.əˈsoʊ.ʃəl/",
+    "partOfSpeech": "CULTURE",
+    "category": "culture",
+    "definition": "A one-sided relationship in which a person feels close to a media figure who does not know them.",
+    "example": "Years of nightly streams made the bond feel parasocial.",
+    "links": [
+      {
+        "title": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Parasocial_interaction"
+      },
+      {
+        "title": "YouTube",
+        "url": "https://www.youtube.com/results?search_query=parasocial+relationship+explained"
+      }
+    ]
+  },
+  {
+    "id": "situationship",
+    "word": "situationship",
+    "phonetic": "/ˌsɪtʃ.uˈeɪ.ʃən.ʃɪp/",
+    "partOfSpeech": "CULTURE",
+    "category": "culture",
+    "definition": "A romantic connection that is more than casual but lacks a clear label or commitment.",
+    "example": "They stayed in a situationship for most of the year.",
+    "links": [
+      {
+        "title": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Situationship"
+      },
+      {
+        "title": "YouTube",
+        "url": "https://www.youtube.com/results?search_query=situationship+meaning"
+      }
+    ]
+  },
+  {
+    "id": "stan",
+    "word": "stan",
+    "phonetic": "/stæn/",
+    "partOfSpeech": "CULTURE",
+    "category": "culture",
+    "definition": "An extremely devoted fan of a celebrity, artist, or work.",
+    "example": "She has been a stan of the band since their first EP.",
+    "links": [
+      {
+        "title": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Stan_(fan)"
+      },
+      {
+        "title": "YouTube",
+        "url": "https://www.youtube.com/results?search_query=stan+fan+meaning"
+      }
+    ]
+  },
+  {
+    "id": "brainrot",
+    "word": "brainrot",
+    "phonetic": "/ˈbreɪn.rɒt/",
+    "partOfSpeech": "CULTURE",
+    "category": "culture",
+    "definition": "The supposed mental fog from consuming large amounts of low-quality online content; also the content itself.",
+    "example": "His For You page was pure brainrot by midnight.",
+    "links": [
+      {
+        "title": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Brain_rot"
+      },
+      {
+        "title": "YouTube",
+        "url": "https://www.youtube.com/results?search_query=brainrot+explained"
+      }
+    ]
+  },
+  {
+    "id": "cottagecore",
+    "word": "cottagecore",
+    "phonetic": "/ˈkɒt.ɪdʒ.kɔːr/",
+    "partOfSpeech": "CULTURE",
+    "category": "culture",
+    "definition": "An aesthetic that romanticizes rural life, crafts, and a slower domestic pace.",
+    "example": "Her feed went full cottagecore after the move.",
+    "links": [
+      {
+        "title": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Cottagecore"
+      },
+      {
+        "title": "YouTube",
+        "url": "https://www.youtube.com/results?search_query=cottagecore+aesthetic"
+      }
+    ]
+  },
+  {
+    "id": "dark-academia",
+    "word": "dark academia",
+    "phonetic": "/dɑːrk ˌæk.əˈdiː.mi.ə/",
+    "partOfSpeech": "CULTURE",
+    "category": "culture",
+    "definition": "An aesthetic and subculture centered on classic literature, old universities, and moody scholarly style.",
+    "example": "The reading list was peak dark academia.",
+    "links": [
+      {
+        "title": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Dark_academia"
+      },
+      {
+        "title": "YouTube",
+        "url": "https://www.youtube.com/results?search_query=dark+academia+explained"
+      }
+    ]
+  },
+  {
+    "id": "quiet-quitting",
+    "word": "quiet quitting",
+    "phonetic": "/ˈkwaɪ.ət ˈkwɪt.ɪŋ/",
+    "partOfSpeech": "CULTURE",
+    "category": "culture",
+    "definition": "Doing only the duties required by a job and declining extra unpaid effort.",
+    "example": "After the reorg, half the team started quiet quitting.",
+    "links": [
+      {
+        "title": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Quiet_quitting"
+      },
+      {
+        "title": "YouTube",
+        "url": "https://www.youtube.com/results?search_query=quiet+quitting+explained"
+      }
+    ]
+  },
+  {
+    "id": "gaslighting",
+    "word": "gaslighting",
+    "phonetic": "/ˈɡæs.laɪ.tɪŋ/",
+    "partOfSpeech": "CULTURE",
+    "category": "culture",
+    "definition": "Manipulating someone into questioning their own perception of reality.",
+    "example": "The constant denials were a textbook case of gaslighting.",
+    "links": [
+      {
+        "title": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Gaslighting"
+      },
+      {
+        "title": "YouTube",
+        "url": "https://www.youtube.com/results?search_query=gaslighting+explained"
+      }
+    ]
+  },
+  {
+    "id": "rizz",
+    "word": "rizz",
+    "phonetic": "/rɪz/",
+    "partOfSpeech": "CULTURE",
+    "category": "culture",
+    "definition": "Charisma or skill at attracting a romantic partner.",
+    "example": "He walked in with unearned rizz and somehow made it work.",
+    "links": [
+      {
+        "title": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Rizz"
+      },
+      {
+        "title": "YouTube",
+        "url": "https://www.youtube.com/results?search_query=rizz+meaning"
+      }
+    ]
+  },
+  {
+    "id": "delulu",
+    "word": "delulu",
+    "phonetic": "/dɪˈluː.luː/",
+    "partOfSpeech": "CULTURE",
+    "category": "culture",
+    "definition": "Playfully delusional, especially about romance, fame, or unlikely outcomes.",
+    "example": "Buying the concert tickets was a little delulu, and worth it.",
+    "links": [
+      {
+        "title": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Delulu"
+      },
+      {
+        "title": "YouTube",
+        "url": "https://www.youtube.com/results?search_query=delulu+meaning"
+      }
+    ]
+  },
+  {
+    "id": "goblin-mode",
+    "word": "goblin mode",
+    "phonetic": "/ˈɡɒb.lɪn moʊd/",
+    "partOfSpeech": "CULTURE",
+    "category": "culture",
+    "definition": "A shamelessly slovenly or self-indulgent way of living, without concern for social polish.",
+    "example": "Sunday was full goblin mode: pajamas, leftovers, no plans.",
+    "links": [
+      {
+        "title": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Goblin_mode"
+      },
+      {
+        "title": "YouTube",
+        "url": "https://www.youtube.com/results?search_query=goblin+mode+explained"
+      }
+    ]
+  },
+  {
+    "id": "npc-meme",
+    "word": "NPC",
+    "phonetic": "/ˌɛn.piːˈsiː/",
+    "partOfSpeech": "CULTURE",
+    "category": "culture",
+    "definition": "Slang for a person seen as unoriginal or acting on autopilot, borrowed from video-game non-player characters.",
+    "example": "The comments called every extra in the video an NPC.",
+    "links": [
+      {
+        "title": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/NPC_(meme)"
+      },
+      {
+        "title": "YouTube",
+        "url": "https://www.youtube.com/results?search_query=npc+meme+explained"
+      }
+    ]
   }
 ]

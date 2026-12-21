@@ -9,6 +9,20 @@ struct QueueEngine {
     var calendar: Calendar = .current
     /// Seconds after midnight at which a new word drops.
     var dropTime: TimeInterval = 7 * 3600
+    /// Filters which unseen words may become today's word. Default `.both` keeps M1 behavior.
+    var mix: WordMix = .both
+    /// Category lookup used by `mix`. Empty catalog means every id is eligible.
+    var catalog: [String: WordCategory] = [:]
+
+    mutating func register(_ words: [Word]) {
+        for word in words { catalog[word.id] = word.category }
+    }
+
+    func matches(_ id: String) -> Bool {
+        guard mix != .both else { return true }
+        guard let category = catalog[id] else { return mix != .culture }
+        return mix.allows(category)
+    }
 
     func dropDay(for date: Date) -> Date {
         calendar.startOfDay(for: date.addingTimeInterval(-dropTime))
@@ -55,6 +69,17 @@ struct QueueEngine {
         advance(&state)
     }
 
+    /// If today's unlearned word no longer matches the mix, return it to the queue and pick another.
+    func realignForMix(_ state: inout QueueState) {
+        if let id = state.currentID {
+            if state.learned[id] != nil { return }
+            if matches(id) { return }
+            state.unseen.insert(id, at: 0)
+            state.currentID = nil
+        }
+        advance(&state)
+    }
+
     func learn(_ state: inout QueueState, now: Date) {
         guard let id = state.currentID, state.learned[id] == nil else { return }
         let today = dropDay(for: now)
@@ -75,6 +100,10 @@ struct QueueEngine {
     }
 
     private func advance(_ state: inout QueueState) {
-        state.currentID = state.unseen.isEmpty ? nil : state.unseen.removeFirst()
+        guard let index = state.unseen.firstIndex(where: { matches($0) }) else {
+            state.currentID = nil
+            return
+        }
+        state.currentID = state.unseen.remove(at: index)
     }
 }
