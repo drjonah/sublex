@@ -1,0 +1,667 @@
+[
+  {
+    "id": "laconic",
+    "word": "laconic",
+    "phonetic": "/ləˈkɒn.ɪk/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Using very few words; brief and to the point.",
+    "example": "His laconic reply spoke volumes.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/laconic"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/laconic"
+      }
+    ]
+  },
+  {
+    "id": "sanguine",
+    "word": "sanguine",
+    "phonetic": "/ˈsæŋ.ɡwɪn/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Optimistic or positive, especially in an apparently difficult situation.",
+    "example": "She remained sanguine about the launch despite the last-minute delays.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/sanguine"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/sanguine"
+      }
+    ]
+  },
+  {
+    "id": "eschew",
+    "word": "eschew",
+    "phonetic": "/ɪsˈtʃuː/",
+    "partOfSpeech": "v.",
+    "category": "vocab",
+    "definition": "To deliberately avoid or abstain from using.",
+    "example": "He eschewed social media for a quieter life.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/eschew"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/eschew"
+      }
+    ]
+  },
+  {
+    "id": "mellifluous",
+    "word": "mellifluous",
+    "phonetic": "/məˈlɪf.lu.əs/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Sweet and smooth in sound; pleasant to hear.",
+    "example": "Her mellifluous voice filled the hall.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/mellifluous"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/mellifluous"
+      }
+    ]
+  },
+  {
+    "id": "ephemeral",
+    "word": "ephemeral",
+    "phonetic": "/ɪˈfɛm.ər.əl/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Lasting for a very short time.",
+    "example": "Fashion trends are often ephemeral.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/ephemeral"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/ephemeral"
+      }
+    ]
+  },
+  {
+    "id": "perspicacious",
+    "word": "perspicacious",
+    "phonetic": "/ˌpɜːr.spɪˈkeɪ.ʃəs/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Having a ready insight into things; shrewd.",
+    "example": "A perspicacious editor, she spotted the flaw at once.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/perspicacious"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/perspicacious"
+      }
+    ]
+  },
+  {
+    "id": "ubiquitous",
+    "word": "ubiquitous",
+    "phonetic": "/juːˈbɪk.wɪ.təs/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Present or found everywhere.",
+    "example": "Smartphones have become ubiquitous.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/ubiquitous"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/ubiquitous"
+      }
+    ]
+  },
+  {
+    "id": "equanimity",
+    "word": "equanimity",
+    "phonetic": "/ˌiː.kwəˈnɪm.ɪ.ti/",
+    "partOfSpeech": "n.",
+    "category": "vocab",
+    "definition": "Mental calmness and composure, especially in difficult situations.",
+    "example": "He accepted the news with equanimity.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/equanimity"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/equanimity"
+      }
+    ]
+  },
+  {
+    "id": "obfuscate",
+    "word": "obfuscate",
+    "phonetic": "/ˈɒb.fʌs.keɪt/",
+    "partOfSpeech": "v.",
+    "category": "vocab",
+    "definition": "To make something unclear or difficult to understand.",
+    "example": "The contract was written to obfuscate the real costs.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/obfuscate"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/obfuscate"
+      }
+    ]
+  },
+  {
+    "id": "sycophant",
+    "word": "sycophant",
+    "phonetic": "/ˈsɪk.ə.fənt/",
+    "partOfSpeech": "n.",
+    "category": "vocab",
+    "definition": "A person who flatters someone powerful to gain advantage.",
+    "example": "The CEO was surrounded by sycophants.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/sycophant"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/sycophant"
+      }
+    ]
+  },
+  {
+    "id": "ineffable",
+    "word": "ineffable",
+    "phonetic": "/ɪnˈɛf.ə.bəl/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Too great or extreme to be expressed in words.",
+    "example": "They felt an ineffable joy at the summit.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/ineffable"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/ineffable"
+      }
+    ]
+  },
+  {
+    "id": "petrichor",
+    "word": "petrichor",
+    "phonetic": "/ˈpɛt.rɪ.kɔːr/",
+    "partOfSpeech": "n.",
+    "category": "vocab",
+    "definition": "The pleasant smell of rain on dry earth.",
+    "example": "The petrichor after the storm was intoxicating.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/petrichor"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/petrichor"
+      }
+    ]
+  },
+  {
+    "id": "sonder",
+    "word": "sonder",
+    "phonetic": "/ˈsɒn.dər/",
+    "partOfSpeech": "n.",
+    "category": "vocab",
+    "definition": "The realization that every passerby has a life as vivid as your own.",
+    "example": "Watching the crowd, she felt a pang of sonder.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/sonder"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/sonder"
+      }
+    ]
+  },
+  {
+    "id": "pernicious",
+    "word": "pernicious",
+    "phonetic": "/pərˈnɪʃ.əs/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Having a harmful effect, especially in a gradual or subtle way.",
+    "example": "The pernicious rumor slowly poisoned morale.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/pernicious"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/pernicious"
+      }
+    ]
+  },
+  {
+    "id": "recalcitrant",
+    "word": "recalcitrant",
+    "phonetic": "/rɪˈkæl.sɪ.trənt/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Having an obstinately uncooperative attitude.",
+    "example": "The recalcitrant student ignored every warning.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/recalcitrant"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/recalcitrant"
+      }
+    ]
+  },
+  {
+    "id": "loquacious",
+    "word": "loquacious",
+    "phonetic": "/ləʊˈkweɪ.ʃəs/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Tending to talk a great deal.",
+    "example": "Her loquacious uncle dominated dinner.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/loquacious"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/loquacious"
+      }
+    ]
+  },
+  {
+    "id": "taciturn",
+    "word": "taciturn",
+    "phonetic": "/ˈtæs.ɪ.tɜːn/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Reserved or uncommunicative in speech.",
+    "example": "The taciturn farmer nodded and said nothing.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/taciturn"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/taciturn"
+      }
+    ]
+  },
+  {
+    "id": "quixotic",
+    "word": "quixotic",
+    "phonetic": "/kwɪkˈsɒt.ɪk/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Exceedingly idealistic; unrealistic and impractical.",
+    "example": "Their quixotic plan to sail around the world failed.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/quixotic"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/quixotic"
+      }
+    ]
+  },
+  {
+    "id": "serendipity",
+    "word": "serendipity",
+    "phonetic": "/ˌsɛr.ənˈdɪp.ɪ.ti/",
+    "partOfSpeech": "n.",
+    "category": "vocab",
+    "definition": "The occurrence of fortunate events by chance.",
+    "example": "Finding the book was pure serendipity.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/serendipity"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/serendipity"
+      }
+    ]
+  },
+  {
+    "id": "pellucid",
+    "word": "pellucid",
+    "phonetic": "/pəˈluː.sɪd/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Translucently clear; easily understood.",
+    "example": "Her pellucid prose made the topic simple.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/pellucid"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/pellucid"
+      }
+    ]
+  },
+  {
+    "id": "equivocate",
+    "word": "equivocate",
+    "phonetic": "/ɪˈkwɪv.ə.keɪt/",
+    "partOfSpeech": "v.",
+    "category": "vocab",
+    "definition": "To use ambiguous language to conceal the truth.",
+    "example": "Pressed for an answer, he began to equivocate.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/equivocate"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/equivocate"
+      }
+    ]
+  },
+  {
+    "id": "magnanimous",
+    "word": "magnanimous",
+    "phonetic": "/mæɡˈnæn.ɪ.məs/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Generous or forgiving, especially toward a rival.",
+    "example": "She was magnanimous in victory.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/magnanimous"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/magnanimous"
+      }
+    ]
+  },
+  {
+    "id": "inchoate",
+    "word": "inchoate",
+    "phonetic": "/ɪnˈkəʊ.eɪt/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Just begun and so not fully formed.",
+    "example": "He had only an inchoate idea of the plot.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/inchoate"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/inchoate"
+      }
+    ]
+  },
+  {
+    "id": "austere",
+    "word": "austere",
+    "phonetic": "/ɔːˈstɪər/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Severe or strict in manner; plain and unadorned.",
+    "example": "The monastery's austere rooms held a single bed.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/austere"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/austere"
+      }
+    ]
+  },
+  {
+    "id": "halcyon",
+    "word": "halcyon",
+    "phonetic": "/ˈhæl.si.ən/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Denoting a past period that was idyllically happy.",
+    "example": "They remembered the halcyon days of childhood.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/halcyon"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/halcyon"
+      }
+    ]
+  },
+  {
+    "id": "sagacious",
+    "word": "sagacious",
+    "phonetic": "/səˈɡeɪ.ʃəs/",
+    "partOfSpeech": "adj.",
+    "category": "vocab",
+    "definition": "Having or showing keen mental discernment and good judgment.",
+    "example": "A sagacious investor, he sold before the crash.",
+    "links": [
+      {
+        "title": "Merriam-Webster",
+        "url": "https://www.merriam-webster.com/dictionary/sagacious"
+      },
+      {
+        "title": "Oxford",
+        "url": "https://www.oxfordlearnersdictionaries.com/definition/english/sagacious"
+      }
+    ]
+  },
+  {
+    "id": "kayfabe",
+    "word": "kayfabe",
+    "phonetic": "/ˈkeɪ.feɪb/",
+    "partOfSpeech": "CULTURE",
+    "category": "culture",
+    "definition": "The portrayal of staged events as real, especially in professional wrestling.",
+    "example": "The wrestlers never broke kayfabe in public.",
+    "links": [
+      {
+        "title": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Kayfabe"
+      },
+      {
+        "title": "YouTube",
+        "url": "https://www.youtube.com/results?search_query=kayfabe+explained"
+      }
+    ]
+  },
+  {
+    "id": "doomscrolling",
+    "word": "doomscrolling",
+    "phonetic": "/ˈduːmˌskroʊ.lɪŋ/",
+    "partOfSpeech": "CULTURE",
+    "category": "culture",
+    "definition": "Compulsively scrolling through bad news online.",
+    "example": "He lost an hour to doomscrolling before bed.",
+    "links": [
+      {
+        "title": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Doomscrolling"
+      },
+      {
+        "title": "YouTube",
+        "url": "https://www.youtube.com/results?search_query=doomscrolling"
+      }
+    ]
+  },
+  {
+    "id": "shitposting",
+    "word": "shitposting",
+    "phonetic": "/ˈʃɪtˌpoʊ.stɪŋ/",
+    "partOfSpeech": "CULTURE",
+    "category": "culture",
+    "definition": "Posting deliberately absurd or low-quality content online, often ironically.",
+    "example": "Her feed is mostly affectionate shitposting.",
+    "links": [
+      {
+        "title": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Shitposting"
+      },
+      {
+        "title": "YouTube",
+        "url": "https://www.youtube.com/results?search_query=shitposting+explained"
+      }
+    ]
+  },
+  {
+    "id": "gatekeeping",
+    "word": "gatekeeping",
+    "phonetic": "/ˈɡeɪtˌkiː.pɪŋ/",
+    "partOfSpeech": "CULTURE",
+    "category": "culture",
+    "definition": "Controlling who may access a community or interest, often by excluding newcomers.",
+    "example": "Gatekeeping the band's early albums helps nobody.",
+    "links": [
+      {
+        "title": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Gatekeeping"
+      },
+      {
+        "title": "YouTube",
+        "url": "https://www.youtube.com/results?search_query=gatekeeping+meaning"
+      }
+    ]
+  },
+  {
+    "id": "vibe-check",
+    "word": "vibe check",
+    "phonetic": "/ˈvaɪb tʃɛk/",
+    "partOfSpeech": "CULTURE",
+    "category": "culture",
+    "definition": "A quick assessment of someone's mood or the general feel of a situation.",
+    "example": "The room failed the vibe check immediately.",
+    "links": [
+      {
+        "title": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Vibe_check"
+      },
+      {
+        "title": "YouTube",
+        "url": "https://www.youtube.com/results?search_query=vibe+check+meaning"
+      }
+    ]
+  },
+  {
+    "id": "heel-turn",
+    "word": "heel turn",
+    "phonetic": "/ˈhiːl tɜːrn/",
+    "partOfSpeech": "CULTURE",
+    "category": "culture",
+    "definition": "A character's shift from hero (face) to villain (heel).",
+    "example": "The season finale ended with a shocking heel turn.",
+    "links": [
+      {
+        "title": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Glossary_of_professional_wrestling_terms"
+      },
+      {
+        "title": "YouTube",
+        "url": "https://www.youtube.com/results?search_query=heel+turn+explained"
+      }
+    ]
+  },
+  {
+    "id": "liminal-space",
+    "word": "liminal space",
+    "phonetic": "/ˈlɪm.ɪ.nəl speɪs/",
+    "partOfSpeech": "CULTURE",
+    "category": "culture",
+    "definition": "A transitional place that feels eerie because it is empty, like an abandoned hallway.",
+    "example": "The empty mall at night felt like a liminal space.",
+    "links": [
+      {
+        "title": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Liminal_space"
+      },
+      {
+        "title": "YouTube",
+        "url": "https://www.youtube.com/results?search_query=liminal+spaces+explained"
+      }
+    ]
+  },
+  {
+    "id": "rickroll",
+    "word": "rickroll",
+    "phonetic": "/ˈrɪk.roʊl/",
+    "partOfSpeech": "CULTURE",
+    "category": "culture",
+    "definition": "A bait-and-switch prank linking to Rick Astley's 'Never Gonna Give You Up'.",
+    "example": "I clicked the link and got rickrolled.",
+    "links": [
+      {
+        "title": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Rickrolling"
+      },
+      {
+        "title": "YouTube",
+        "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+      }
+    ]
+  },
+  {
+    "id": "overton-window",
+    "word": "Overton window",
+    "phonetic": "/ˈoʊ.vər.tən ˈwɪn.doʊ/",
+    "partOfSpeech": "CULTURE",
+    "category": "culture",
+    "definition": "The range of ideas the public will accept as mainstream at a given time.",
+    "example": "The debate shifted the Overton window on housing.",
+    "links": [
+      {
+        "title": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Overton_window"
+      },
+      {
+        "title": "YouTube",
+        "url": "https://www.youtube.com/results?search_query=overton+window+explained"
+      }
+    ]
+  }
+]
