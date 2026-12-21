@@ -1,0 +1,494 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0391DAFFA19E1F8BFB42A208 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D0FC1E1C67CEC9E728B9940 /* Theme.swift */; };
+		2EBEF8C8FB714A71839E1581 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41F5C5A5076A397E92B048B1 /* RootView.swift */; };
+		363232031AE87EF481A55A3F /* WordFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62C9B8A8327688D92F0F6E9D /* WordFeed.swift */; };
+		4CB3B95279B3CA179D2104F7 /* Word.swift in Sources */ = {isa = PBXBuildFile; fileRef = B21E3F8FE28E70FE18EE983B /* Word.swift */; };
+		5651AC3EE77FF8C9867294B1 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5CB9843B6CDB006B1EEF25A /* AppModel.swift */; };
+		6B7F887FADD72BE2CE23A567 /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 982C473F936A747DABD37C80 /* TodayView.swift */; };
+		7625AFA0C7525C6B313A5F69 /* QueueState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D9EF09C803997FA0556802D /* QueueState.swift */; };
+		78ED177BB3EDDEE88CA666CC /* FeedSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49FCB861BE1E2AB8C241C4A7 /* FeedSync.swift */; };
+		8CD32FB107A381ECF61A4289 /* SublexTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 765B616F9CCB05CE9F0D9FF5 /* SublexTests.swift */; };
+		93EEC6C1BC33078E816E6CEB /* ProgressStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58E73B45F1D078F6B9E84016 /* ProgressStore.swift */; };
+		B79AD9F1D9328CB116C48F74 /* words.json in Resources */ = {isa = PBXBuildFile; fileRef = 287C7DC9A73FBD6BE41B23D0 /* words.json */; };
+		D9B6C9E4922561D7F3635376 /* QueueEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A71474FD3808392D9FF723A /* QueueEngine.swift */; };
+		F15D45549574D5DB6B970A2D /* SublexApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13D10C4468F915A7F3F3D52E /* SublexApp.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		31FCE93F595955180A6696B1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7A7B73968F9E68C6EF792569 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D9A9FAB2EEC71B4F46A44495;
+			remoteInfo = Sublex;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		0D0FC1E1C67CEC9E728B9940 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		13D10C4468F915A7F3F3D52E /* SublexApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SublexApp.swift; sourceTree = "<group>"; };
+		287C7DC9A73FBD6BE41B23D0 /* words.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = words.json; sourceTree = "<group>"; };
+		41F5C5A5076A397E92B048B1 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		49FCB861BE1E2AB8C241C4A7 /* FeedSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedSync.swift; sourceTree = "<group>"; };
+		4D9EF09C803997FA0556802D /* QueueState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueueState.swift; sourceTree = "<group>"; };
+		58E73B45F1D078F6B9E84016 /* ProgressStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressStore.swift; sourceTree = "<group>"; };
+		62C9B8A8327688D92F0F6E9D /* WordFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordFeed.swift; sourceTree = "<group>"; };
+		6A71474FD3808392D9FF723A /* QueueEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueueEngine.swift; sourceTree = "<group>"; };
+		765B616F9CCB05CE9F0D9FF5 /* SublexTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SublexTests.swift; sourceTree = "<group>"; };
+		982C473F936A747DABD37C80 /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
+		B21E3F8FE28E70FE18EE983B /* Word.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Word.swift; sourceTree = "<group>"; };
+		B57DEABF14D8A4C612DC44DA /* SublexTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SublexTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		DBCF31F8E2AB0EAC74F4C02C /* Sublex.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Sublex.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F5CB9843B6CDB006B1EEF25A /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		0AAF1E7E23B93FCD08049CCE /* SublexTests */ = {
+			isa = PBXGroup;
+			children = (
+				765B616F9CCB05CE9F0D9FF5 /* SublexTests.swift */,
+			);
+			path = SublexTests;
+			sourceTree = "<group>";
+		};
+		0EC90FD2A1C0A8A26C46BEDA /* FeedSync */ = {
+			isa = PBXGroup;
+			children = (
+				49FCB861BE1E2AB8C241C4A7 /* FeedSync.swift */,
+				62C9B8A8327688D92F0F6E9D /* WordFeed.swift */,
+			);
+			path = FeedSync;
+			sourceTree = "<group>";
+		};
+		13D87C4F8AF256DD11C2DF65 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				6A71474FD3808392D9FF723A /* QueueEngine.swift */,
+				4D9EF09C803997FA0556802D /* QueueState.swift */,
+				B21E3F8FE28E70FE18EE983B /* Word.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		2CE3F3FD8AD9D1D7786C8026 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				41F5C5A5076A397E92B048B1 /* RootView.swift */,
+				982C473F936A747DABD37C80 /* TodayView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		85A8F09B748BADEA402DACEF /* Store */ = {
+			isa = PBXGroup;
+			children = (
+				F5CB9843B6CDB006B1EEF25A /* AppModel.swift */,
+				58E73B45F1D078F6B9E84016 /* ProgressStore.swift */,
+			);
+			path = Store;
+			sourceTree = "<group>";
+		};
+		9A22292EA4A45E4D49204456 /* data */ = {
+			isa = PBXGroup;
+			children = (
+				287C7DC9A73FBD6BE41B23D0 /* words.json */,
+			);
+			path = data;
+			sourceTree = "<group>";
+		};
+		B496C07E169A2A8E0B2FA751 /* Sublex */ = {
+			isa = PBXGroup;
+			children = (
+				13D10C4468F915A7F3F3D52E /* SublexApp.swift */,
+				0EC90FD2A1C0A8A26C46BEDA /* FeedSync */,
+				13D87C4F8AF256DD11C2DF65 /* Models */,
+				85A8F09B748BADEA402DACEF /* Store */,
+				C98E4D37EA0032A0F6ACB427 /* Theme */,
+				2CE3F3FD8AD9D1D7786C8026 /* Views */,
+			);
+			path = Sublex;
+			sourceTree = "<group>";
+		};
+		C8DA1495D3D648F7D38FE775 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				DBCF31F8E2AB0EAC74F4C02C /* Sublex.app */,
+				B57DEABF14D8A4C612DC44DA /* SublexTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		C98E4D37EA0032A0F6ACB427 /* Theme */ = {
+			isa = PBXGroup;
+			children = (
+				0D0FC1E1C67CEC9E728B9940 /* Theme.swift */,
+			);
+			path = Theme;
+			sourceTree = "<group>";
+		};
+		DCF932B9F613F0D69DA7C4BF = {
+			isa = PBXGroup;
+			children = (
+				9A22292EA4A45E4D49204456 /* data */,
+				B496C07E169A2A8E0B2FA751 /* Sublex */,
+				0AAF1E7E23B93FCD08049CCE /* SublexTests */,
+				C8DA1495D3D648F7D38FE775 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		63D72D3E9155FAED3CD4D5CC /* SublexTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 38C1ADDB7BDD911781A40E45 /* Build configuration list for PBXNativeTarget "SublexTests" */;
+			buildPhases = (
+				3E6E537B38D7BA569C492BD1 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				2D9D737921ADD9C6C6DC171A /* PBXTargetDependency */,
+			);
+			name = SublexTests;
+			packageProductDependencies = (
+			);
+			productName = SublexTests;
+			productReference = B57DEABF14D8A4C612DC44DA /* SublexTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		D9A9FAB2EEC71B4F46A44495 /* Sublex */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = EFFC95025C27BEC54AED9805 /* Build configuration list for PBXNativeTarget "Sublex" */;
+			buildPhases = (
+				2B336CD9B3218291A5158B63 /* Sources */,
+				4E74125668F72BEACA7309FE /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Sublex;
+			packageProductDependencies = (
+			);
+			productName = Sublex;
+			productReference = DBCF31F8E2AB0EAC74F4C02C /* Sublex.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		7A7B73968F9E68C6EF792569 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = AAD1F8BA2AC9D31EE5F0AC46 /* Build configuration list for PBXProject "Sublex" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = DCF932B9F613F0D69DA7C4BF;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = C8DA1495D3D648F7D38FE775 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				D9A9FAB2EEC71B4F46A44495 /* Sublex */,
+				63D72D3E9155FAED3CD4D5CC /* SublexTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		4E74125668F72BEACA7309FE /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B79AD9F1D9328CB116C48F74 /* words.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		2B336CD9B3218291A5158B63 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5651AC3EE77FF8C9867294B1 /* AppModel.swift in Sources */,
+				78ED177BB3EDDEE88CA666CC /* FeedSync.swift in Sources */,
+				93EEC6C1BC33078E816E6CEB /* ProgressStore.swift in Sources */,
+				D9B6C9E4922561D7F3635376 /* QueueEngine.swift in Sources */,
+				7625AFA0C7525C6B313A5F69 /* QueueState.swift in Sources */,
+				2EBEF8C8FB714A71839E1581 /* RootView.swift in Sources */,
+				F15D45549574D5DB6B970A2D /* SublexApp.swift in Sources */,
+				0391DAFFA19E1F8BFB42A208 /* Theme.swift in Sources */,
+				6B7F887FADD72BE2CE23A567 /* TodayView.swift in Sources */,
+				4CB3B95279B3CA179D2104F7 /* Word.swift in Sources */,
+				363232031AE87EF481A55A3F /* WordFeed.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3E6E537B38D7BA569C492BD1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8CD32FB107A381ECF61A4289 /* SublexTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		2D9D737921ADD9C6C6DC171A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D9A9FAB2EEC71B4F46A44495 /* Sublex */;
+			targetProxy = 31FCE93F595955180A6696B1 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		3117ACCC5F984B12AAA20DDB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		85103448073F027A639254AF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.sublex.SublexTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Sublex.app/Sublex";
+			};
+			name = Debug;
+		};
+		8CFEB2BC8E4328FBE0E86B0C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Sublex;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.sublex.Sublex;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		97186824A990EAD346E936E0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		A05B3923BD1EF86B3222387F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.sublex.SublexTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Sublex.app/Sublex";
+			};
+			name = Release;
+		};
+		B0C5EF86365AC2C2F76A14A9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Sublex;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.sublex.Sublex;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		38C1ADDB7BDD911781A40E45 /* Build configuration list for PBXNativeTarget "SublexTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				85103448073F027A639254AF /* Debug */,
+				A05B3923BD1EF86B3222387F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		AAD1F8BA2AC9D31EE5F0AC46 /* Build configuration list for PBXProject "Sublex" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3117ACCC5F984B12AAA20DDB /* Debug */,
+				97186824A990EAD346E936E0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		EFFC95025C27BEC54AED9805 /* Build configuration list for PBXNativeTarget "Sublex" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B0C5EF86365AC2C2F76A14A9 /* Debug */,
+				8CFEB2BC8E4328FBE0E86B0C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 7A7B73968F9E68C6EF792569 /* Project object */;
+}
