@@ -1,6 +1,6 @@
 import Foundation
 
-/// Settings persistence via UserDefaults. M3 swaps `defaults` for the App Group suite.
+/// Settings persistence via UserDefaults. The widget reads `WidgetSnapshot`, not this store.
 struct SettingsStore {
     static let storageKey = "appSettings"
     var defaults: UserDefaults = .standard

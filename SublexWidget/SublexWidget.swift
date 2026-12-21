@@ -1,0 +1,90 @@
+import SwiftUI
+import WidgetKit
+
+struct SublexEntry: TimelineEntry {
+    let date: Date
+    let snapshot: WidgetSnapshot
+}
+
+struct SublexTimelineProvider: TimelineProvider {
+    func placeholder(in context: Context) -> SublexEntry {
+        SublexEntry(date: Date(), snapshot: .placeholder)
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (SublexEntry) -> Void) {
+        completion(SublexEntry(date: Date(), snapshot: currentSnapshot()))
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<SublexEntry>) -> Void) {
+        let now = Date()
+        let entry = SublexEntry(date: now, snapshot: currentSnapshot())
+        let next = Calendar.current.date(byAdding: .hour, value: 1, to: now) ?? now.addingTimeInterval(3600)
+        completion(Timeline(entries: [entry], policy: .after(next)))
+    }
+
+    private func currentSnapshot() -> WidgetSnapshot {
+        WidgetSnapshotStore.shared.load() ?? .placeholder
+    }
+}
+
+struct SublexHomeWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "SublexHomeWidget", provider: SublexTimelineProvider()) { entry in
+            SublexWidgetView(entry: entry)
+        }
+        .configurationDisplayName("Sublex")
+        .description("Today's word, at a glance.")
+        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+struct SublexWidgetView: View {
+    var entry: SublexEntry
+    @Environment(\.widgetFamily) private var family
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let snapshot = entry.snapshot
+        VStack(alignment: .leading, spacing: family == .systemSmall ? 6 : 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("TODAY'S WORD")
+                    .font(.system(size: 11, weight: .medium))
+                    .tracking(1.1)
+                    .foregroundStyle(secondary)
+                Spacer(minLength: 8)
+                if !snapshot.isLearned {
+                    Circle()
+                        .fill(secondary.opacity(0.55))
+                        .frame(width: 8, height: 8)
+                        .accessibilityLabel("Unlearned")
+                }
+            }
+            Text(snapshot.word)
+                .font(.system(size: family == .systemSmall ? 28 : 40, weight: .regular, design: .serif))
+                .minimumScaleFactor(0.5)
+                .lineLimit(1)
+                .foregroundStyle(foreground)
+            if !snapshot.partOfSpeech.isEmpty {
+                Text(snapshot.partOfSpeech)
+                    .font(.system(size: family == .systemSmall ? 12 : 14, design: .serif))
+                    .italic(snapshot.partOfSpeech != "CULTURE")
+                    .tracking(snapshot.partOfSpeech == "CULTURE" ? 1.2 : 0)
+                    .foregroundStyle(secondary)
+            }
+            if snapshot.showsDefinition {
+                Text(snapshot.definition)
+                    .font(.system(size: family == .systemSmall ? 12 : 16))
+                    .foregroundStyle(foreground)
+                    .lineLimit(family == .systemSmall ? 3 : 4)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .containerBackground(for: .widget) { background }
+        .widgetURL(URL(string: "sublex://today"))
+    }
+
+    private var background: Color { colorScheme == .dark ? .black : .white }
+    private var foreground: Color { colorScheme == .dark ? .white : .black }
+    private var secondary: Color { .gray }
+}

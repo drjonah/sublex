@@ -36,19 +36,7 @@ enum NudgeIntensity: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-enum WidgetDisplay: String, Codable, CaseIterable, Identifiable {
-    case wordAndDefinition
-    case wordOnly
-    var id: String { rawValue }
-    var title: String {
-        switch self {
-        case .wordAndDefinition: return "Word + Definition"
-        case .wordOnly: return "Word only"
-        }
-    }
-}
-
-/// User preferences. Notification and widget fields persist now so M3 can read them unchanged.
+/// User preferences. Notification and widget fields are read by M3 schedulers and the widget.
 struct AppSettings: Codable, Equatable {
     var appearance: AppearanceMode = .system
     var dropHour: Int = 7

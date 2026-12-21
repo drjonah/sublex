@@ -1,6 +1,6 @@
 import Foundation
 
-/// Local persistence. `directory` becomes the App Group container in M3.
+/// Local persistence for queue progress. The widget reads `WidgetSnapshot` from the App Group.
 struct ProgressStore {
     var fileURL: URL
 

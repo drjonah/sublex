@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @ObservedObject var model: AppModel
+    @ObservedObject var notifications: NotificationManager
     @State private var showDropTime = false
     @State private var showWordMix = false
     @State private var showQuietHours = false
@@ -57,6 +58,37 @@ struct SettingsView: View {
                             quietEndDraft = model.settings.quietEndDate
                             showQuietHours = true
                         }
+                        divider
+                        HStack {
+                            Text("Notifications")
+                                .font(Theme.sans(17))
+                                .foregroundStyle(Theme.foreground)
+                            Spacer()
+                            Text(notifications.statusLabel)
+                                .font(Theme.sans(16))
+                                .foregroundStyle(Theme.secondary)
+                        }
+                        .padding(.vertical, 6)
+                        if !notifications.isAuthorized {
+                            Button {
+                                Task { await notifications.requestAuthorization(); model.syncNotifications() }
+                            } label: {
+                                Text(notifications.authorizationStatus == .denied ? "Notifications are off in iOS Settings" : "Enable notifications")
+                                    .font(Theme.sans(15))
+                                    .foregroundStyle(Theme.foreground)
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(notifications.authorizationStatus == .denied)
+                        }
+                        divider
+                        Button {
+                            notifications.sendTestNudge(word: model.today)
+                        } label: {
+                            Text("Send test nudge (5s)")
+                                .font(Theme.sans(15))
+                                .foregroundStyle(Theme.secondary)
+                        }
+                        .buttonStyle(.plain)
                     }
                     section("WIDGET") {
                         settingsRow("Display", value: model.settings.widgetDisplay.title) {
@@ -103,6 +135,7 @@ struct SettingsView: View {
                 Button(mix.title) { model.setWordMix(mix) }
             }
         }
+        .task { await notifications.refreshStatus() }
         .confirmationDialog("Widget display", isPresented: $showWidget, titleVisibility: .visible) {
             ForEach(WidgetDisplay.allCases) { display in
                 Button(display.title) { model.setWidgetDisplay(display) }
