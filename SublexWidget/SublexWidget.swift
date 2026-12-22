@@ -88,3 +88,41 @@ struct SublexWidgetView: View {
     private var foreground: Color { colorScheme == .dark ? .white : .black }
     private var secondary: Color { .gray }
 }
+
+struct SublexLockScreenWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "SublexLockScreenWidget", provider: SublexTimelineProvider()) { entry in
+            SublexLockScreenView(entry: entry)
+        }
+        .configurationDisplayName("Sublex")
+        .description("Today's word on the Lock Screen.")
+        .supportedFamilies([.accessoryRectangular, .accessoryInline])
+    }
+}
+
+struct SublexLockScreenView: View {
+    var entry: SublexEntry
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        Group {
+            switch family {
+            case .accessoryInline:
+                Text(entry.snapshot.lockScreenInlineText)
+            default:
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(entry.snapshot.lockScreenWord)
+                        .font(.system(.headline, design: .serif))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Text(entry.snapshot.lockScreenDefinition)
+                        .font(.caption)
+                        .lineLimit(2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .containerBackground(for: .widget) { Color.clear }
+        .widgetURL(URL(string: "sublex://today"))
+    }
+}

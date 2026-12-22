@@ -23,6 +23,26 @@ struct WidgetSnapshot: Codable, Equatable {
 
     var showsDefinition: Bool { display == .wordAndDefinition }
 
+    /// Lock Screen inline family: the word alone.
+    var lockScreenInlineText: String { word }
+
+    var lockScreenWord: String { word }
+
+    /// First sentence of the definition, capped for the rectangular Lock Screen slot.
+    var lockScreenDefinition: String {
+        let trimmed = definition.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return "" }
+        let sentence: String
+        if let end = trimmed.firstIndex(of: ".") {
+            sentence = String(trimmed[...end]).trimmingCharacters(in: .whitespacesAndNewlines)
+        } else {
+            sentence = trimmed
+        }
+        if sentence.count <= 72 { return sentence }
+        let clipped = sentence.prefix(69).trimmingCharacters(in: .whitespacesAndNewlines)
+        return clipped + "…"
+    }
+
     static let placeholder = WidgetSnapshot(
         word: "laconic",
         partOfSpeech: "adj.",
