@@ -19,9 +19,6 @@ struct NudgeTrigger: Equatable {
 
 /// Pure, deterministic schedule of today's remaining local notifications.
 enum NudgeScheduler {
-    static let normalOffsets: [TimeInterval] = [0, 3 * 3600, 7 * 3600]
-    static let relentlessInterval: TimeInterval = 2 * 3600
-
     static func triggers(
         now: Date,
         dropHour: Int,
@@ -80,5 +77,34 @@ enum NudgeScheduler {
             }
             return dates
         }
+    }
+}
+
+struct Reminder: Equatable {
+    let date: Date
+    let title: String
+    let body: String
+}
+
+extension NudgeScheduler {
+    static func reminders(for timeline: [WidgetSnapshot], settings: AppSettings,
+                          now: Date, calendar: Calendar = .current) -> [Reminder] {
+        guard settings.remindersEnabled != false else { return [] }
+        let quiet = QuietHours(startHour: settings.quietStartHour, startMinute: settings.quietStartMinute,
+                               endHour: settings.quietEndHour, endMinute: settings.quietEndMinute)
+        var reminders: [Reminder] = []
+        for entry in timeline where !entry.isLearned {
+            let dates = candidateDates(drop: entry.updatedAt, intensity: settings.nudgeIntensity, calendar: calendar)
+            let next = nextDropDate(after: entry.updatedAt, hour: settings.dropHour, minute: settings.dropMinute,
+                                    calendar: calendar)
+            for date in dates where date > now && date < next {
+                guard !isInQuietHours(date, quietHours: quiet, calendar: calendar) else { continue }
+                let first = date == entry.updatedAt
+                reminders.append(Reminder(date: date, title: first ? "Today’s word" : entry.word,
+                                          body: first ? entry.word : entry.definition))
+                if reminders.count == 60 { return reminders }
+            }
+        }
+        return reminders
     }
 }

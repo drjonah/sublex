@@ -1,178 +1,212 @@
 import SwiftUI
 
 struct ReviewView: View {
-    @ObservedObject var model: AppModel
-    @EnvironmentObject private var speech: PronunciationService
+    let model: AppModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .largeTitle) private var wordSize = 52.0
     @State private var session: ReviewSession
     @State private var records: [String: ReviewRecord]
 
     init(model: AppModel) {
         self.model = model
-        _session = State(initialValue: model.makeReviewSession())
+        var session = model.makeReviewSession()
+        #if DEBUG
+        if DemoSeed.wantsReview && DemoSeed.arguments.contains("-revealed") { session.reveal() }
+        #endif
+        _session = State(initialValue: session)
         _records = State(initialValue: model.reviewRecords)
     }
 
     var body: some View {
-        ZStack {
-            SublexTheme.background.ignoresSafeArea()
-            VStack(spacing: 0) {
-                topBar
-                if session.isEmpty {
-                    emptyState
-                } else if session.isComplete {
+        NavigationStack {
+            VStack(spacing: 18) {
+                if session.isComplete {
                     completion
                 } else if let id = session.currentID, let word = model.words[id] {
-                    card(word)
-                }
-            }
-            .padding(.horizontal, SublexTheme.margin)
-            .padding(.bottom, 24)
-        }
-    }
-
-    private var topBar: some View {
-        VStack(spacing: 12) {
-            HStack {
-                Button { dismiss() } label: {
-                    Image(systemName: "xmark")
-                        .font(SublexTheme.body(16))
-                        .foregroundStyle(SublexTheme.foreground)
-                        .frame(width: 32, height: 32)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Close review")
-                Spacer()
-                if !session.isEmpty {
-                    Text(session.progressLabel)
-                        .font(SublexTheme.body(14))
-                        .foregroundStyle(SublexTheme.secondary)
-                }
-                Spacer()
-                Color.clear.frame(width: 32, height: 32)
-            }
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Rectangle().fill(SublexTheme.hairline)
-                    Rectangle()
-                        .fill(SublexTheme.foreground)
-                        .frame(width: geo.size.width * session.progress)
-                }
-            }
-            .frame(height: SublexTheme.hairlineWidth)
-        }
-        .padding(.top, 12)
-    }
-
-    private func card(_ word: Word) -> some View {
-        VStack(spacing: 0) {
-            Spacer()
-            VStack(spacing: 16) {
-                Text(word.word)
-                    .font(SublexTheme.word(52))
-                    .minimumScaleFactor(0.5)
-                    .lineLimit(1)
-                    .foregroundStyle(SublexTheme.foreground)
-                PhoneticLine(word: word, onSpeak: { speech.speak(word: word.word) }, size: 17)
-                if session.revealed {
-                    Text(word.definition)
-                        .font(SublexTheme.body(20))
-                        .foregroundStyle(SublexTheme.foreground)
-                        .multilineTextAlignment(.center)
-                        .transition(.opacity)
-                    Text(word.example)
-                        .font(SublexTheme.serif(18, italic: true))
-                        .foregroundStyle(SublexTheme.foreground.opacity(0.75))
-                        .multilineTextAlignment(.center)
-                        .transition(.opacity)
+                    ProgressView(value: session.progress)
+                        .tint(SublexTheme.foreground)
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: session.progress)
+                    GeometryReader { geometry in
+                        SwipeCard(width: geometry.size.width, grade: grade) {
+                            card(word, height: geometry.size.height)
+                        }
+                        .id(session.index)
+                        .transition(.asymmetric(insertion: .opacity.combined(with: .scale(scale: 0.98)),
+                                                 removal: .identity))
+                    }
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: session.index)
+                    // Reserve the hint's space so the deck never changes height.
+                    ZStack {
+                        Text("Tap to reveal or swipe to rate").opacity(session.revealed ? 0 : 1)
+                        Text("Swipe left for Again or right for Got it").opacity(session.revealed ? 1 : 0)
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .opacity(session.index == 0 ? 1 : 0)
+                    .accessibilityHidden(true)
                 } else {
-                    Text("Reveal definition")
-                        .font(SublexTheme.body(15))
-                        .foregroundStyle(SublexTheme.secondary)
-                        .padding(.top, 8)
+                    ContentUnavailableView("No learned words", systemImage: "rectangle.on.rectangle.angled",
+                                           description: Text("Mark a word as learned on Today to add it here."))
                 }
             }
-            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 22)
+            .padding(.top, 12)
+            .padding(.bottom, 22)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
+            .navigationTitle(session.isComplete || session.isEmpty ? "Flashcards" : session.progressLabel)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close flashcards", systemImage: "xmark") { dismiss() }
+                }
+            }
+        }
+        .tint(SublexTheme.foreground)
+    }
+
+    private func card(_ word: Word, height: CGFloat) -> some View {
+        ScrollView {
+            VStack(spacing: 18) {
+                Text(word.word)
+                    .font(SublexTheme.word(wordSize))
+                    .minimumScaleFactor(0.5)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                PhoneticLine(word: word)
+                if session.revealed {
+                    Divider().frame(maxWidth: 48).padding(.vertical, 4)
+                    Text(word.definition).font(.title3)
+                    Text(word.example)
+                        .font(.system(.body, design: .serif).italic())
+                        .foregroundStyle(.primary.opacity(0.78))
+                }
+            }
+            .multilineTextAlignment(.center)
+            .padding(24)
+            .frame(maxWidth: .infinity, minHeight: height)
             .contentShape(Rectangle())
-            .onTapGesture {
-                withAnimation(.easeInOut(duration: 0.22)) { session.reveal() }
-            }
-            Spacer()
-            if session.revealed {
-                HStack(spacing: 12) {
-                    reviewButton("Forgot", filled: false) {
-                        session.forgot(records: &records)
-                        model.saveReviewRecords(records)
-                    }
-                    reviewButton("Got it", filled: true) {
-                        session.gotIt(records: &records, now: model.date)
-                        model.saveReviewRecords(records)
-                    }
-                }
-                .transition(.opacity)
-            }
+            .onTapGesture { reveal() }
+            .accessibilityElement(children: .combine)
+            .accessibilityHint(session.revealed ? "Choose Again or Got it from actions." : "Double tap to reveal or choose a rating from actions.")
+            .accessibilityAction { reveal() }
+            .accessibilityAction(named: "Again") { grade(.again) }
+            .accessibilityAction(named: "Got it") { grade(.gotIt) }
         }
-        .animation(.easeInOut(duration: 0.22), value: session.revealed)
-        .animation(.easeInOut(duration: 0.22), value: session.currentID)
+        .scrollBounceBehavior(.basedOnSize)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 30))
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: session.revealed)
     }
 
-    private func reviewButton(_ title: String, filled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(SublexTheme.label(17, weight: .medium))
-                .frame(maxWidth: .infinity, minHeight: 52)
-                .foregroundStyle(filled ? SublexTheme.background : SublexTheme.foreground)
-                .background(filled ? SublexTheme.foreground : Color.clear, in: RoundedRectangle(cornerRadius: SublexTheme.controlRadius))
-                .overlay(
-                    RoundedRectangle(cornerRadius: SublexTheme.controlRadius)
-                        .stroke(SublexTheme.foreground, lineWidth: filled ? 0 : SublexTheme.hairlineWidth)
-                )
-        }
-        .buttonStyle(.plain)
+    private func reveal() {
+        guard !session.revealed else { return }
+        session.reveal()
     }
 
-    private var emptyState: some View {
-        VStack(spacing: 12) {
-            Spacer()
-            Text("No learned words yet.")
-                .font(SublexTheme.title(28))
-                .foregroundStyle(SublexTheme.foreground)
-                .multilineTextAlignment(.center)
-            Text("Words you mark learned on Today will show up here.")
-                .font(SublexTheme.body(16))
-                .foregroundStyle(SublexTheme.secondary)
-                .multilineTextAlignment(.center)
-            Spacer()
+    private func grade(_ answer: FlashcardAnswer) {
+        switch answer {
+        case .again: session.forgot(records: &records)
+        case .gotIt: session.gotIt(records: &records, now: Date())
         }
+        model.saveReviewRecords(records)
     }
 
     private var completion: some View {
         VStack(spacing: 12) {
             Spacer()
-            Text("Reviewed")
-                .font(SublexTheme.title(34))
-                .foregroundStyle(SublexTheme.foreground)
-            Text(summaryText)
-                .font(SublexTheme.body(16))
-                .foregroundStyle(SublexTheme.secondary)
-                .multilineTextAlignment(.center)
+            Text("Session complete").font(.system(.largeTitle, design: .serif))
+            Text(summaryText).foregroundStyle(.secondary)
             Spacer()
-            Button { dismiss() } label: {
-                Text("Done")
-                    .font(SublexTheme.label(17, weight: .medium))
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .foregroundStyle(SublexTheme.background)
-                    .background(SublexTheme.foreground, in: RoundedRectangle(cornerRadius: SublexTheme.controlRadius))
-            }
-            .buttonStyle(.plain)
+            Button("Done") { dismiss() }.modifier(FlashcardControls())
         }
+        .multilineTextAlignment(.center)
     }
 
     private var summaryText: String {
-        let missed = session.missedIDs.count
-        if missed == 0 {
-            return "You went through \(session.plannedCount) word\(session.plannedCount == 1 ? "" : "s")."
+        let count = session.plannedCount
+        let retries = session.missedIDs.count
+        let summary = "\(count) word\(count == 1 ? "" : "s") reviewed"
+        return retries == 0 ? summary : "\(summary) · \(retries) \(retries == 1 ? "retry" : "retries")"
+    }
+}
+
+/// Keep high-frequency drag updates local to the card's transforms.
+private struct SwipeCard<Content: View>: View {
+    let width: CGFloat
+    let grade: (FlashcardAnswer) -> Void
+    @ViewBuilder let content: Content
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @GestureState private var drag: FlashcardDrag?
+    @State private var exitOffset: CGFloat?
+
+    var body: some View {
+        let x = exitOffset ?? drag?.offset ?? 0
+        let fraction = min(1, abs(x) / max(width / 2, 1))
+        let answer = drag?.answer(width: width)
+        let lifted = drag != nil && exitOffset == nil
+        let resting = drag == nil && exitOffset == nil
+
+        ZStack {
+            if x != 0 {
+                Label(x > 0 ? "Got it" : "Again", systemImage: x > 0 ? "checkmark" : "arrow.uturn.backward")
+                    .font(.headline)
+                    .foregroundStyle(answer != nil || exitOffset != nil ? .primary : .secondary)
+                    .opacity(fraction)
+                    .scaleEffect(reduceMotion ? 1 : 0.88 + 0.12 * fraction)
+                    .frame(maxWidth: .infinity, alignment: x > 0 ? .leading : .trailing)
+                    .padding(.horizontal, 12)
+                    .accessibilityHidden(true)
+            }
+            content
+                .shadow(color: .black.opacity(lifted ? 0.12 : 0.055), radius: lifted ? 18 : 12, y: 5)
+                .scaleEffect(lifted && !reduceMotion ? 1.015 : 1)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: lifted)
+                .rotationEffect(.degrees(reduceMotion ? 0 : Double(x / max(width, 1)) * 7))
+                .offset(x: x)
+                .animation(resting && !reduceMotion ? .spring(duration: 0.3, bounce: 0.14) : nil, value: resting)
+                .simultaneousGesture(swipe)
+                .allowsHitTesting(exitOffset == nil)
+                .accessibilityHidden(exitOffset != nil)
         }
-        return "You went through \(session.plannedCount) word\(session.plannedCount == 1 ? "" : "s"). \(missed) to revisit."
+        .sensoryFeedback(.selection, trigger: answer) { _, next in next != nil }
+    }
+
+    private var swipe: some Gesture {
+        // Screen coordinates keep the tracking independent of the card's tilt.
+        DragGesture(minimumDistance: 0, coordinateSpace: .global)
+            .updating($drag) { value, state, _ in
+                guard exitOffset == nil else { return }
+                if state == nil { state = FlashcardDrag() }
+                state?.update(value.translation)
+            }
+            .onEnded { value in
+                guard exitOffset == nil else { return }
+                var final = drag ?? FlashcardDrag()
+                final.update(value.translation)
+                guard let answer = final.answer(width: width) else { return }
+
+                // Speed affects only the departure, never the decision to grade.
+                let direction: CGFloat = answer == .gotIt ? 1 : -1
+                let target = direction * (width + 80)
+                let speed = max(1200, direction * value.velocity.width)
+                let duration = min(0.2, max(0.1, abs(target - final.offset) / speed))
+                withAnimation(reduceMotion ? nil : .easeOut(duration: duration), completionCriteria: .removed) {
+                    exitOffset = target
+                } completion: {
+                    grade(answer)
+                }
+            }
+    }
+}
+
+private struct FlashcardControls: ViewModifier {
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content.buttonStyle(.glass).controlSize(.large).foregroundStyle(.primary)
+        } else {
+            content.buttonStyle(.bordered).controlSize(.large).foregroundStyle(.primary)
+        }
     }
 }

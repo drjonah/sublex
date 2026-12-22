@@ -1,93 +1,70 @@
 import SwiftUI
 
 struct ListDetailView: View {
-    @ObservedObject var model: AppModel
+    let model: AppModel
     let listID: UUID
     @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+    @State private var searching = false
     @State private var showRename = false
     @State private var renameText = ""
     @State private var confirmDelete = false
-    @State private var selectedWord: Word?
-
-    private var list: WordList? { model.lists.first { $0.id == listID } }
 
     var body: some View {
-        ZStack {
-            SublexTheme.background.ignoresSafeArea()
-            if let list {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        Text(list.name)
-                            .font(SublexTheme.title(34))
-                            .foregroundStyle(SublexTheme.foreground)
-                        Text("\(list.wordCount) word\(list.wordCount == 1 ? "" : "s")")
-                            .font(SublexTheme.body(15))
-                            .foregroundStyle(SublexTheme.secondary)
-                        ForEach(model.words(in: list)) { word in
-                            Button { selectedWord = word } label: {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(word.word)
-                                        .font(SublexTheme.word(24))
-                                        .foregroundStyle(SublexTheme.foreground)
-                                    Text(word.definition)
-                                        .font(SublexTheme.body(15))
-                                        .foregroundStyle(SublexTheme.secondary)
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.vertical, 10)
-                            }
-                            .buttonStyle(.plain)
-                            .contextMenu {
-                                Button("Remove from list", role: .destructive) {
-                                    model.removeWord(word.id, from: list.id)
-                                }
-                            }
-                            Rectangle().fill(SublexTheme.hairline).frame(height: SublexTheme.hairlineWidth)
-                        }
+        if let list = model.lists.first(where: { $0.id == listID }) {
+            let words = model.words(in: list, query: query)
+            List(words) { word in
+                NavigationLink(value: word) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(word.word).font(.system(.title2, design: .serif))
+                        Text(word.definition).font(.subheadline).foregroundStyle(.secondary)
                     }
-                    .padding(SublexTheme.margin)
+                    .padding(.vertical, 6)
+                }
+                .swipeActions(allowsFullSwipe: false) {
+                    Button("Remove", role: .destructive) { model.removeWord(word.id, from: listID) }
+                }
+                .contextMenu {
+                    Button("Remove from list", role: .destructive) { model.removeWord(word.id, from: listID) }
                 }
             }
-        }
-        .toolbar(.visible, for: .navigationBar)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                if let list {
-                    HStack(spacing: 16) {
-                        ShareLink(item: model.exportText(for: list)) {
-                            Image(systemName: "square.and.arrow.up")
-                        }
-                        Menu {
-                            Button("Rename") {
-                                renameText = list.name
-                                showRename = true
-                            }
-                            Button("Delete list", role: .destructive) { confirmDelete = true }
-                        } label: {
-                            Image(systemName: "ellipsis")
-                        }
+            .listStyle(.plain)
+            .overlay {
+                if words.isEmpty {
+                    if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        ContentUnavailableView("No saved words", systemImage: "bookmark",
+                            description: Text("Use the bookmark on a word to add it here."))
+                    } else {
+                        ContentUnavailableView.search(text: query)
                     }
-                    .foregroundStyle(SublexTheme.foreground)
                 }
             }
-        }
-        .alert("Rename list", isPresented: $showRename) {
-            TextField("List name", text: $renameText)
-            Button("Cancel", role: .cancel) {}
-            Button("Save") { model.renameList(listID, to: renameText) }
-        }
-        .confirmationDialog("Delete this list?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Delete", role: .destructive) {
-                model.deleteList(listID)
-                dismiss()
+            .navigationTitle(list.name)
+            .sublexSearch(text: $query, presented: $searching, prompt: "Search words and definitions")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu("List options", systemImage: "ellipsis") {
+                        Button("Rename", systemImage: "pencil") {
+                            renameText = list.name
+                            showRename = true
+                        }
+                        Button("Delete list", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                    }
+                }
             }
-        }
-        .navigationDestination(item: $selectedWord) { word in
-            WordDetailView(model: model, word: word)
-        }
-        .onChange(of: model.lists) { _, lists in
-            if !lists.contains(where: { $0.id == listID }) { dismiss() }
+            .alert("Rename list", isPresented: $showRename) {
+                TextField("List name", text: $renameText)
+                Button("Cancel", role: .cancel) {}
+                Button("Save") { model.renameList(listID, to: renameText) }
+                    .disabled(renameText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+            .confirmationDialog("Delete this list?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Delete", role: .destructive) {
+                    model.deleteList(listID)
+                    dismiss()
+                }
+            }
         }
     }
 }

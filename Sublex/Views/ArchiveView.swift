@@ -1,217 +1,183 @@
 import SwiftUI
 
 struct ArchiveView: View {
-    @ObservedObject var model: AppModel
-    @Binding var showSettings: Bool
+    let model: AppModel
+    let notifications: NotificationManager
     @Binding var showReview: Bool
-    @Binding var query: String
-    @Binding var filter: HistoryFilter
-    var searchActive: Bool
-    var scrollToTopToken: Int
+    @State private var showSettings = DemoSeed.wantsSettings
+    @State private var searching = false
+    @State private var query = ""
+    @State private var filter: HistoryFilter = .all
     @State private var showNewList = false
     @State private var newListName = ""
-    @State private var selectedList: WordList?
-    @State private var selectedWord: Word?
-    @State private var showAllLists = false
 
     var body: some View {
-        ZStack {
-            SublexTheme.background.ignoresSafeArea()
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 22) {
-                        Color.clear.frame(height: 0).id("archive-top")
-                        header
-                        if !searchActive {
-                            reviewRow
-                            listsSection
-                        }
-                        historySection
-                    }
-                    .padding(.horizontal, SublexTheme.compactMargin)
-                    .padding(.bottom, 16)
-                }
-                .clipped()
-                .onChange(of: scrollToTopToken) { _, _ in
-                    withAnimation(.easeInOut(duration: 0.28)) {
-                        proxy.scrollTo("archive-top", anchor: .top)
-                    }
-                }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                if !searching { lists }
+                history
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                Color.clear.frame(height: searchActive ? 124 : 112)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 20)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(SublexTheme.background)
+        .navigationTitle("Archive")
+        .sublexSearch(text: $query, presented: $searching, prompt: "Search history")
+        #if DEBUG
+        .task {
+            if DemoSeed.wantsArchiveSearch {
+                // The toolbar's native search field is installed at presentation.
+                try? await Task.sleep(for: .milliseconds(450))
+                guard !Task.isCancelled else { return }
+                searching = true
+                query = "Dec"
             }
         }
-        .toolbar(.hidden, for: .navigationBar)
+        #endif
+        .onChange(of: searching) { _, active in
+            if !active {
+                filter = .all
+                query = ""
+            }
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                if model.canReview {
+                    Button("Flashcards", systemImage: "rectangle.on.rectangle.angled") { showReview = true }
+                }
+                Button("Settings", systemImage: "gearshape") { showSettings = true }
+            }
+        }
+        .navigationDestination(isPresented: $showSettings) {
+            SettingsView(model: model, notifications: notifications)
+        }
+        .navigationDestination(for: Word.self) { WordDetailView(model: model, word: $0) }
+        .navigationDestination(for: UUID.self) { ListDetailView(model: model, listID: $0) }
         .alert("New list", isPresented: $showNewList) {
             TextField("List name", text: $newListName)
             Button("Cancel", role: .cancel) { newListName = "" }
             Button("Create") {
-                _ = model.createList(named: newListName)
+                model.createList(named: newListName)
                 newListName = ""
-            }
-        }
-        .navigationDestination(item: $selectedList) { list in
-            ListDetailView(model: model, listID: list.id)
-        }
-        .navigationDestination(item: $selectedWord) { word in
-            WordDetailView(model: model, word: word)
-        }
-        .navigationDestination(isPresented: $showAllLists) {
-            AllListsView(model: model)
+            }.disabled(newListName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
     }
 
-    private var header: some View {
-        HStack(alignment: .center) {
-            Text("Archive")
-                .font(SublexTheme.title(40))
-                .foregroundStyle(SublexTheme.foreground)
-            Spacer()
-            Button { showSettings = true } label: {
-                Image(systemName: "gearshape")
-                    .font(SublexTheme.body(20))
-                    .foregroundStyle(SublexTheme.foreground)
-            }
-            .accessibilityLabel("Settings")
-        }
-        .padding(.top, 8)
-    }
-
-    private var reviewRow: some View {
-        Button { showReview = true } label: {
+    private var lists: some View {
+        VStack(alignment: .leading, spacing: 2) {
             HStack {
-                Text("Review learned words")
-                    .font(SublexTheme.body(16))
-                    .foregroundStyle(SublexTheme.foreground)
+                sectionTitle("Lists")
                 Spacer()
-                Image(systemName: "chevron.right")
-                    .font(SublexTheme.body(13))
-                    .foregroundStyle(SublexTheme.secondary)
+                if !model.lists.isEmpty {
+                    NavigationLink { AllListsView(model: model) } label: {
+                        Text("See all").font(.subheadline).frame(minHeight: 44)
+                    }
+                }
+                Button { showNewList = true } label: {
+                    Label("New list", systemImage: "plus")
+                        .labelStyle(.iconOnly).frame(width: 44, height: 44)
+                }
             }
-            .frame(minHeight: SublexTheme.rowHeight)
-            .overlay(alignment: .bottom) {
-                Rectangle().fill(SublexTheme.hairline).frame(height: SublexTheme.hairlineWidth)
+            if !model.lists.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: 10) {
+                        ForEach(model.lists) { list in
+                            NavigationLink(value: list.id) {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(list.name).font(.body.weight(.medium)).lineLimit(1)
+                                    Text("\(list.wordCount) word\(list.wordCount == 1 ? "" : "s")")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                                .frame(minWidth: 110, maxWidth: 200, alignment: .leading)
+                                .padding(.horizontal, 14).padding(.vertical, 10)
+                                .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 14))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
             }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Review learned words")
     }
 
-    private var listsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+    private var history: some View {
+        let entries = model.history(query: query, filter: filter)
+        return LazyVStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("LISTS")
-                    .font(SublexTheme.label(12, weight: .medium))
-                    .tracking(1.2)
-                    .foregroundStyle(SublexTheme.secondary)
+                sectionTitle("History")
                 Spacer()
-                Button { showAllLists = true } label: {
-                    Text("See all (\(model.lists.count)) >")
-                        .font(SublexTheme.body(13))
-                        .foregroundStyle(SublexTheme.secondary)
+                if searching {
+                    Menu {
+                        Picker("Filter", selection: $filter) {
+                            ForEach(HistoryFilter.allCases) { Text($0.title).tag($0) }
+                        }
+                    } label: {
+                        Label(filter.title, systemImage: "line.3.horizontal.decrease.circle")
+                            .font(.subheadline)
+                            .frame(minHeight: 44)
+                    }
+                    .accessibilityLabel("Filter history, \(filter.title)")
+                }
+            }
+            if entries.isEmpty {
+                Text(searching ? "No matching words." : "Learned and missed words will appear here.")
+                    .foregroundStyle(.secondary).padding(.vertical)
+            }
+            ForEach(entries) { entry in
+                NavigationLink(value: entry.word) {
+                    HistoryRow(entry: entry, saved: model.isSaved(entry.id))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("See all lists")
-            }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    ForEach(model.lists) { list in
-                        Button { selectedList = list } label: {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(list.name)
-                                    .font(SublexTheme.title(16))
-                                    .foregroundStyle(SublexTheme.foreground)
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.75)
-                                Text("\(list.wordCount) word\(list.wordCount == 1 ? "" : "s")")
-                                    .font(SublexTheme.body(13))
-                                    .foregroundStyle(SublexTheme.secondary)
-                            }
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 14)
-                            .frame(width: 136, alignment: .leading)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: SublexTheme.cardRadius)
-                                    .stroke(SublexTheme.hairline, lineWidth: SublexTheme.hairlineWidth)
-                            )
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    Button { showNewList = true } label: {
-                        VStack(spacing: 4) {
-                            Text("+")
-                                .font(SublexTheme.body(22))
-                            Text("New")
-                                .font(SublexTheme.body(13))
-                        }
-                        .foregroundStyle(SublexTheme.foreground)
-                        .frame(width: 58, height: 72)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: SublexTheme.cardRadius)
-                                .stroke(SublexTheme.hairline, lineWidth: SublexTheme.hairlineWidth)
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("New list")
-                }
             }
         }
     }
 
-    private var historySection: some View {
-        let entries = model.history(query: searchActive ? query : "", filter: searchActive ? filter : .all)
-        return VStack(alignment: .leading, spacing: 0) {
-            Text("HISTORY")
-                .font(SublexTheme.label(12, weight: .medium))
-                .tracking(1.2)
-                .foregroundStyle(SublexTheme.secondary)
-                .padding(.bottom, 8)
-            if entries.isEmpty {
-                Text(searchActive && (!query.isEmpty || filter != .all) ? "No matching words." : "Words you learn will land here.")
-                    .font(SublexTheme.body(16))
-                    .foregroundStyle(SublexTheme.secondary)
-                    .padding(.top, 12)
-            } else {
-                ForEach(entries) { entry in
-                    Button { selectedWord = entry.word } label: {
-                        historyRow(entry)
-                    }
-                    .buttonStyle(.plain)
-                    Rectangle().fill(SublexTheme.hairline).frame(height: SublexTheme.hairlineWidth)
-                }
-            }
-        }
+    private func sectionTitle(_ title: String) -> some View {
+        Text(title.uppercased()).font(.caption.weight(.medium)).tracking(1.2)
+            .foregroundStyle(.secondary)
     }
+}
 
-    private func historyRow(_ entry: HistoryEntry) -> some View {
+private struct HistoryRow: View {
+    let entry: HistoryEntry
+    let saved: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(entry.word.word)
-                    .font(SublexTheme.word(26))
-                    .foregroundStyle(SublexTheme.foreground)
-                Spacer()
-                Text("\(Self.historyDate(entry.learnedAt)) · \(entry.word.historyTag)")
-                    .font(SublexTheme.body(13))
-                    .foregroundStyle(SublexTheme.secondary)
-                if model.isSaved(entry.word.id) {
-                    Image(systemName: "bookmark.fill")
-                        .font(SublexTheme.body(13))
-                        .foregroundStyle(SublexTheme.foreground)
-                }
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) :
+                AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+            layout {
+                Text(entry.word.word).font(.system(.title2, design: .serif))
+                if !typeSize.isAccessibilitySize { Spacer() }
+                Text("\(entry.date.formatted(.dateTime.month(.abbreviated).day())) · \(entry.word.historyTag)")
+                    .font(.footnote).foregroundStyle(.secondary)
+                if saved { Image(systemName: "bookmark.fill").font(.caption).accessibilityLabel("Saved") }
             }
-            Text(entry.word.definition)
-                .font(SublexTheme.body(15))
-                .foregroundStyle(SublexTheme.foreground.opacity(0.8))
-                .lineLimit(2)
+            if entry.missed {
+                Label("Missed", systemImage: "clock.arrow.circlepath")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+            }
+            Text(entry.word.definition).font(.subheadline).foregroundStyle(.primary.opacity(0.8))
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 14)
+        .contentShape(Rectangle())
+        .overlay(alignment: .bottom) { VStack(spacing: 0) { Divider() } }
     }
+}
 
-    private static func historyDate(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US")
-        formatter.dateFormat = "MMM d"
-        return formatter.string(from: date)
+extension View {
+    @ViewBuilder
+    func sublexSearch(text: Binding<String>, presented: Binding<Bool>, prompt: LocalizedStringKey) -> some View {
+        if #available(iOS 26, *) {
+            searchable(text: text, isPresented: presented, placement: .toolbar, prompt: prompt)
+                .searchToolbarBehavior(.minimize)
+        } else {
+            searchable(text: text, isPresented: presented, placement: .navigationBarDrawer, prompt: prompt)
+        }
     }
 }

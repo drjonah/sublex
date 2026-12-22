@@ -30,6 +30,7 @@ struct WidgetSnapshot: Codable, Equatable {
 
     /// First sentence of the definition, capped for the rectangular Lock Screen slot.
     var lockScreenDefinition: String {
+        guard showsDefinition else { return "" }
         let trimmed = definition.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return "" }
         let sentence: String

@@ -8,7 +8,13 @@ enum DemoSeed {
     static let reviewArg = "-screenshotReview"
     static let settingsArg = "-screenshotSettings"
 
-    static var arguments: [String] { ProcessInfo.processInfo.arguments }
+    static var arguments: [String] {
+        #if DEBUG
+        ProcessInfo.processInfo.arguments
+        #else
+        []
+        #endif
+    }
     static var wantsToday: Bool { arguments.contains(todayArg) }
     static var wantsArchive: Bool { arguments.contains(archiveArg) }
     static var wantsArchiveSearch: Bool { arguments.contains(archiveSearchArg) }
@@ -51,7 +57,11 @@ enum DemoSeed {
         state.unseen = Array(remaining.dropFirst())
         state.currentID = remaining.first
         state.currentDropDay = QueueEngine().dropDay(for: now)
+        if let missed = remaining.dropFirst().first {
+            state.missed = [missed: day(-4)]
+        }
         state.streak = 4
+        state.bestStreak = 9
         state.lastLearnedDropDay = QueueEngine().dropDay(for: day(-1))
 
         let jonahIDs = ["laconic", "eschew", "mellifluous", "ephemeral", "sonder", "halcyon", "austere"]
@@ -64,23 +74,5 @@ enum DemoSeed {
             WordList(name: "Shortlist", wordIDs: ["laconic", "kayfabe"].filter { learned[$0] != nil }, createdAt: day(-3))
         ]
         return Fixture(state: state, lists: lists, reviews: [:])
-    }
-
-    static func prepareIfNeeded(
-        words: [Word],
-        progress: ProgressStore,
-        lists: ListsStore,
-        settings: SettingsStore,
-        reviews: ReviewStore = .default
-    ) {
-        guard isActive else { return }
-        var prefs = AppSettings.default
-        prefs.appearance = .light
-        settings.save(prefs)
-
-        let fixture = twoWeekFixture(words: words)
-        progress.save(fixture.state)
-        lists.save(ListsState(lists: fixture.lists))
-        reviews.save(ReviewState(records: fixture.reviews))
     }
 }

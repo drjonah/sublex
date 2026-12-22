@@ -29,19 +29,21 @@ enum NudgeIntensity: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .gentle: return "Gentle"
-        case .normal: return "Normal"
-        case .relentless: return "Relentless"
+        case .gentle: return "Once daily"
+        case .normal: return "Three times daily"
+        case .relentless: return "Every two hours"
         }
     }
 }
 
-/// User preferences. Notification and widget fields are read by M3 schedulers and the widget.
+/// Persisted local preferences.
 struct AppSettings: Codable, Equatable {
     var appearance: AppearanceMode = .system
     var dropHour: Int = 7
     var dropMinute: Int = 0
     var wordMix: WordMix = .both
+    // Missing on upgrades. Preserve the existing system authorization in that case.
+    var remindersEnabled: Bool?
     var nudgeIntensity: NudgeIntensity = .normal
     var quietStartHour: Int = 22
     var quietStartMinute: Int = 0
@@ -56,29 +58,15 @@ struct AppSettings: Codable, Equatable {
     }
 
     var dropTimeDate: Date {
-        Calendar.current.date(from: DateComponents(hour: dropHour, minute: dropMinute)) ?? Date()
+        Calendar.current.date(bySettingHour: dropHour, minute: dropMinute, second: 0, of: Date()) ?? Date()
     }
 
     var quietStartDate: Date {
-        Calendar.current.date(from: DateComponents(hour: quietStartHour, minute: quietStartMinute)) ?? Date()
+        Calendar.current.date(bySettingHour: quietStartHour, minute: quietStartMinute, second: 0, of: Date()) ?? Date()
     }
 
     var quietEndDate: Date {
-        Calendar.current.date(from: DateComponents(hour: quietEndHour, minute: quietEndMinute)) ?? Date()
-    }
-
-    var dropTimeLabel: String { Self.timeLabel(hour: dropHour, minute: dropMinute) }
-
-    var quietHoursLabel: String {
-        "\(Self.timeLabel(hour: quietStartHour, minute: quietStartMinute)) – \(Self.timeLabel(hour: quietEndHour, minute: quietEndMinute))"
-    }
-
-    static func timeLabel(hour: Int, minute: Int) -> String {
-        var comps = DateComponents()
-        comps.hour = hour
-        comps.minute = minute
-        let date = Calendar.current.date(from: comps) ?? Date()
-        return date.formatted(Date.FormatStyle().hour(.defaultDigits(amPM: .abbreviated)).minute(.twoDigits))
+        Calendar.current.date(bySettingHour: quietEndHour, minute: quietEndMinute, second: 0, of: Date()) ?? Date()
     }
 }
 

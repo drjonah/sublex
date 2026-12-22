@@ -46,13 +46,12 @@ final class QueueEngineTests: XCTestCase {
         XCTAssertTrue(s.isCurrentLearned)
     }
 
-    func testSkipPullsNextImmediately() {
-        var s = engine.seeded(words: words(), now: date(20))
-        engine.skip(&s)
-        XCTAssertEqual(s.skipped, ["w0"])
-        XCTAssertEqual(s.currentID, "w1")
-        XCTAssertNil(s.learned["w0"])
-        XCTAssertFalse(s.unseen.contains("w0"))
+    func testLegacyExclusionsPersistWithoutReenteringTheQueue() {
+        var state = QueueState(unseen: ["w1"], skipped: ["w0"], currentDropDay: date(20, 0))
+        engine.appendNew(words(3), to: &state)
+        XCTAssertEqual(state.currentID, "w1")
+        XCTAssertFalse(state.unseen.contains("w0"))
+        XCTAssertEqual(state.skipped, ["w0"])
     }
 
     func testStreakIncrementsAndResets() {

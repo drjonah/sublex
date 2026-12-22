@@ -1,26 +1,42 @@
 import Foundation
 
-/// Local persistence for queue progress. The widget reads `WidgetSnapshot` from the App Group.
-struct ProgressStore {
-    var fileURL: URL
+/// One ordered writer for the three small JSON stores. Reading waits for prior
+/// writes, including when a second model opens the same file.
+private let storageQueue = DispatchQueue(label: "app.sublex.storage", qos: .userInitiated)
 
-    static var `default`: ProgressStore {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return ProgressStore(fileURL: dir.appendingPathComponent("progress.json"))
+struct JSONStore<Value: Codable> {
+    let fileURL: URL
+
+    func read() throws -> Value? {
+        try storageQueue.sync {
+            do {
+                return try JSONDecoder().decode(Value.self, from: Data(contentsOf: fileURL))
+            } catch CocoaError.fileReadNoSuchFile {
+                return nil
+            }
+        }
     }
 
-    func load() -> QueueState? {
-        guard let data = try? Data(contentsOf: fileURL) else { return nil }
-        return try? JSONDecoder().decode(QueueState.self, from: data)
+    func save(_ value: Value, onFailure: (@MainActor () -> Void)? = nil) {
+        storageQueue.async {
+            do {
+                try JSONEncoder().encode(value).write(to: fileURL, options: .atomic)
+            } catch {
+                DispatchQueue.main.async { onFailure?() }
+            }
+        }
     }
 
-    func save(_ state: QueueState) {
-        guard let data = try? JSONEncoder().encode(state) else { return }
-        try? data.write(to: fileURL, options: .atomic)
+    static func applicationFile(_ name: String) -> Self {
+        let directory = URL.applicationSupportDirectory
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return Self(fileURL: directory.appendingPathComponent(name))
     }
+}
 
-    func delete() {
-        try? FileManager.default.removeItem(at: fileURL)
-    }
+typealias ProgressStore = JSONStore<QueueState>
+
+extension JSONStore where Value == QueueState {
+    static var `default`: Self { .applicationFile("progress.json") }
+    func load() -> QueueState? { try? read() }
 }

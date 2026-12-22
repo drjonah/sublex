@@ -1,153 +1,149 @@
 import SwiftUI
 
 struct TodayView: View {
-    @ObservedObject var model: AppModel
-    @EnvironmentObject private var speech: PronunciationService
+    let model: AppModel
+    @State private var showStreak = false
     @State private var showBookmark = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ZStack {
-            SublexTheme.background.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 0) {
-                header
-                Spacer(minLength: 24)
-                if let word = model.today {
-                    WordCard(word: word, onSpeak: { speech.speak(word: word.word) })
-                        .id(word.id)
-                        .transition(.opacity)
-                } else {
-                    Text("You're all caught up.")
-                        .font(SublexTheme.title(34))
-                        .foregroundStyle(SublexTheme.foreground)
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    header
+                    Spacer(minLength: 0)
+                    if let word = model.today {
+                        WordCard(word: word)
+                            .id(word.id)
+                            .transition(.opacity)
+                    } else {
+                        ContentUnavailableView("You’re all caught up", systemImage: "checkmark",
+                                               description: Text("Explore your learned words in Archive."))
+                    }
+                    Spacer(minLength: 0)
+                    learnButton
                 }
-                Spacer(minLength: 24)
-                actions
+                .padding(.horizontal, SublexTheme.margin)
+                .padding(.vertical, 10)
+                .frame(minHeight: geometry.size.height)
             }
-            .padding(.horizontal, SublexTheme.margin)
-            .padding(.bottom, 88)
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .animation(.easeInOut(duration: 0.3), value: model.today?.id)
-        .sensoryFeedback(.success, trigger: model.isLearned)
+        .background(SublexTheme.background)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: model.today?.id)
+        .sensoryFeedback(.success, trigger: model.isLearned) { !$0 && $1 }
         .sheet(isPresented: $showBookmark) {
-            if let word = model.today {
-                BookmarkSheet(model: model, wordID: word.id)
-            }
+            if let word = model.today { BookmarkSheet(model: model, wordID: word.id) }
         }
     }
 
     private var header: some View {
-        HStack {
+        HStack(spacing: 4) {
             Text(model.date.formatted(.dateTime.month(.abbreviated).day()).uppercased())
-                .font(SublexTheme.label(13, weight: .medium))
-                .tracking(0.8)
-                .foregroundStyle(SublexTheme.secondary)
+                .font(.footnote.weight(.medium)).tracking(0.8)
             Spacer()
-            HStack(spacing: 14) {
-                if let word = model.today {
-                    ShareLink(item: word.shareText) { Image(systemName: "square.and.arrow.up") }
-                    Button { showBookmark = true } label: {
-                        Image(systemName: model.isSaved(word.id) ? "bookmark.fill" : "bookmark")
-                    }
-                    .accessibilityLabel("Add to list")
+            if let word = model.today {
+                ShareLink(item: word.shareText) {
+                    Image(systemName: "square.and.arrow.up").frame(width: 44, height: 44)
                 }
-                HStack(spacing: 4) {
-                    Image(systemName: "flame")
-                    Text("\(model.streak)")
+                .accessibilityLabel("Share word")
+                Button { showBookmark = true } label: {
+                    Image(systemName: model.isSaved(word.id) ? "bookmark.fill" : "bookmark")
+                        .frame(width: 44, height: 44)
                 }
+                .accessibilityLabel("Save to list")
             }
-            .font(SublexTheme.body(16))
-            .foregroundStyle(SublexTheme.secondary)
+            Button { showStreak = true } label: {
+                Label("\(model.streak)", systemImage: "flame")
+                    .frame(minWidth: 44, minHeight: 44)
+            }
+            .accessibilityLabel("Learning streak, \(model.streak) days")
+            .accessibilityHint("Show best streak")
+            .popover(isPresented: $showStreak) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Learning streak").font(.headline)
+                    LabeledContent("Current", value: days(model.streak))
+                    LabeledContent("Best", value: days(model.bestStreak))
+                }
+                .foregroundStyle(.primary)
+                .monospacedDigit()
+                .frame(minWidth: 190)
+                .padding(22)
+                .presentationCompactAdaptation(.popover)
+            }
         }
-        .padding(.top, 12)
+        .foregroundStyle(.secondary)
+        .buttonStyle(.plain)
     }
 
-    private var actions: some View {
-        VStack(spacing: 18) {
-            Button {
-                model.learn()
-            } label: {
-                Text(model.isLearned ? "Learned" : "I know this word")
-                    .font(SublexTheme.label(18, weight: .medium))
-                    .frame(maxWidth: .infinity, minHeight: 56)
-                    .foregroundStyle(SublexTheme.background)
-                    .background(SublexTheme.foreground.opacity(model.isLearned ? 0.4 : 1), in: RoundedRectangle(cornerRadius: SublexTheme.controlRadius))
-            }
-            .disabled(model.isLearned || model.today == nil)
-            if !model.isLearned && model.today != nil {
-                Button { model.skip() } label: {
-                    Text("Already know it · Skip →")
-                        .font(SublexTheme.body(15))
-                        .foregroundStyle(SublexTheme.secondary)
+    private func days(_ count: Int) -> String {
+        "\(count) day\(count == 1 ? "" : "s")"
+    }
+
+    @ViewBuilder private var learnButton: some View {
+        if model.today != nil {
+            Button { model.learn() } label: {
+                Group {
+                    if model.isLearned { Label("Learned", systemImage: "checkmark") }
+                    else { Text("Mark as learned") }
                 }
+                .font(.headline)
+                .foregroundStyle(SublexTheme.background)
+                .frame(maxWidth: .infinity, minHeight: 28)
             }
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.roundedRectangle(radius: 18))
+            .controlSize(.large)
+            .disabled(model.isLearned)
         }
     }
 }
 
 struct WordCard: View {
     let word: Word
-    var onSpeak: () -> Void
-    @Environment(\.openURL) private var openURL
+    var compact = false
+    @ScaledMetric(relativeTo: .largeTitle) private var wordSize = 68.0
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 18) {
             Text(word.word)
-                .font(SublexTheme.word(68))
-                .minimumScaleFactor(0.5)
-                .lineLimit(1)
-                .foregroundStyle(SublexTheme.foreground)
-            PhoneticLine(word: word, onSpeak: onSpeak)
-            Text(word.definition)
-                .font(SublexTheme.body(22))
-                .foregroundStyle(SublexTheme.foreground)
+                .font(SublexTheme.word(compact ? wordSize * 0.72 : wordSize))
+                .minimumScaleFactor(0.55)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                .fixedSize(horizontal: false, vertical: true)
+            PhoneticLine(word: word)
+            Text(word.definition).font(compact ? .title3 : .title2)
             Text(word.example)
-                .font(SublexTheme.serif(20, italic: true))
-                .foregroundStyle(SublexTheme.foreground.opacity(0.75))
-            VStack(alignment: .leading, spacing: 10) {
-                ForEach(word.links, id: \.url) { link in
-                    Button { openURL(link.url) } label: {
-                        HStack(spacing: 8) {
-                            Text(link.title)
-                            Image(systemName: "arrow.up.right")
-                        }
-                        .font(SublexTheme.body(16))
-                        .foregroundStyle(SublexTheme.foreground)
-                        .padding(.horizontal, 16).padding(.vertical, 12)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12)
-                                .stroke(SublexTheme.hairline, lineWidth: SublexTheme.hairlineWidth)
-                        )
-                    }
-                }
+                .font(.system(compact ? .body : .title3, design: .serif).italic())
+                .foregroundStyle(.primary.opacity(0.8))
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 22) { sources }.fixedSize(horizontal: true, vertical: false)
+                VStack(alignment: .leading, spacing: 6) { sources }
             }
-            .padding(.top, 4)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var sources: some View {
+        ForEach(word.links, id: \.url) { link in
+            Link(destination: link.url) {
+                HStack(spacing: 5) {
+                    Text(link.title)
+                    Image(systemName: "arrow.up.right").font(.caption)
+                }
+                .font(.subheadline).frame(minHeight: 44)
+            }
+            .buttonStyle(.plain)
         }
     }
 }
 
 struct PhoneticLine: View {
     let word: Word
-    var onSpeak: () -> Void
-    var size: CGFloat = 18
-
     var body: some View {
-        HStack(spacing: 8) {
-            Text(word.phonetic)
-            Text("·")
-            Text(word.tag)
-                .italic(!word.isCulture)
-                .tracking(word.isCulture ? 1.5 : 0)
-            Button(action: onSpeak) {
-                Image(systemName: "speaker.wave.2")
-                    .font(SublexTheme.body(size - 1))
-                    .foregroundStyle(SublexTheme.foreground)
-                    .frame(width: 32, height: 32)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Pronounce \(word.word)")
-        }
-        .font(SublexTheme.body(size))
-        .foregroundStyle(SublexTheme.secondary)
+        Text("\(word.phonetic)  ·  \(Text(word.tag).italic(!word.isCulture))")
+            .font(.body)
+            .foregroundStyle(.secondary)
     }
 }

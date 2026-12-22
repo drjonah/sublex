@@ -1,54 +1,21 @@
-# Sublex
+# Sublex 1.1
 
-Sublex is a minimalist, monochrome iOS word-of-the-day app built in native SwiftUI + WidgetKit (`drjonah/sublex`). No backend, no accounts, no ads, no bloat.
+The daily word takes priority. The app uses two native tabs, monochrome controls, and serif word headings. There are no accounts, ads, paid features or voice playback.
 
-## Core Design & Aesthetic
-- Strictly monochrome editorial UI: pure white background with black text (Light), pure black with white text (Dark), plus System mode.
-- Refined serif typography for words and titles, clean sans-serif for definitions and controls, generous whitespace, subtle tasteful animations and haptics.
-- Simple 2-tab navigation: **Today** and **Archive**.
+## Today
 
-## v1 Feature Requirements
-1. **Today Screen**
-   - Displays one word a day: date, word, phonetic pronunciation, part of speech (or `CULTURE` tag), definition, example sentence, and external links (Merriam-Webster & Oxford for classic vocab; curated YouTube video / Wikipedia / primary source for pop-culture & modern terms).
-   - **I know this word:** marks today's word learned, logs it into History with today's date, updates streak, cancels remaining nudges for the day, and updates the widget.
-   - **Already know it · Skip:** marks the word skipped (out of rotation) and immediately pulls the next unseen word from the personal queue as today's word.
-   - **Bookmark to List:** one-tap icon to add/remove the word in any custom list.
-   - **Share / Copy:** native iOS share sheet to copy or text the word, definition, example, and source link.
+Show the word, phonetic spelling, part of speech or culture label, definition, example and links. Support native sharing and saving to multiple lists. The daily time defaults to 7 AM. Mark as learned logs the word, updates the streak and stops its reminders. Today keeps the same word until the next daily drop, even if you change the word mix.
 
-2. **Archive (History + Custom Lists)**
-   - **Custom Lists:** create, rename, delete named word bundles (e.g. *Jonah's Favorites*, *Megan's Favorites*), browse words inside a list, and share/copy a list as formatted text.
-   - **History Bank:** chronological log of learned words stamped with the date learned, instant local search by word or definition, tap any row to reopen the full word card and links.
+The flame opens the current and best streaks. A full missed day resets the current streak at the next scheduled drop. Missed words remain available for later rotation.
 
-3. **Zero-Backend Word Feed & Personal Queue**
-   - Single static `words.json` hosted in this GitHub repo (fetched via raw GitHub URL) + a bundled starter pack (60–90 curated words) so the app works 100% offline on day one.
-   - Silent throttled sync on app open appends new words locally without touching user progress.
-   - **Personal queue:** tracks unseen, learned, and skipped IDs locally.
-   - **Missed day behavior:** at the next daily drop time, today's word flips to a fresh word and the unlearned word is recycled back into the unseen queue (spaced out so it doesn't reappear the next day).
+## Archive
 
-4. **Persistent Local Notifications**
-   - Uses `UNUserNotificationCenter` (no push server).
-   - Fires at the user's daily drop time, then repeats based on chosen **Nudge Intensity** (Gentle: 1/day; Normal: morning + evening; Relentless: every ~3 hours) until the user taps **I know this word**.
-   - Strictly respects **Quiet Hours** (default 10:00 PM – 7:00 AM).
+Search list names or search words and definitions within a list. Lists support sorting, renaming and deletion. Sharing is available on individual words. Show recent history first, with a discreet Missed label for unlearned entries. Learning a previously missed word replaces the missed entry. Search by word, definition, part of speech or date. Filter by category, part of speech, date range or missed status.
 
-5. **Home Screen Widget (WidgetKit)**
-   - Medium (and optional Small) widget via a shared App Group container.
-   - Displays today's word, definition (or word-only per setting), and a subtle unlearned dot indicator. Tapping opens straight to the Today screen.
+The stacked-card action appears after learning a word. Each session selects up to five learned words. Tap to reveal the definition. From either side of the card, drag at least halfway across its width and release left for Again or right for Got it. Pull back before releasing to cancel, or cross to the other side to change the rating. Vertical scrolling leaves the card in place. VoiceOver offers both ratings as actions. Each word marked Again gets one retry at the end of the session. Repeated misses carry forward to future sessions.
 
-6. **Settings**
-   - Appearance: Light / Dark / System.
-   - Daily drop time (default 7:00 AM).
-   - Word mix: Vocab only / Culture only / Vocab + Culture.
-   - Nudge intensity (Gentle / Normal / Relentless) + Quiet Hours.
-   - Widget display: Word + Definition vs. Word only.
+## Settings and widgets
 
-## Architecture & Constraints
-- Modular, configurable codebase so screens and features can be rearranged easily later: clean separation between `Models`, `FeedSync`, `Store` (local persistence + App Group), `Notifications`, `Views`, and `Widget`.
-- Manage the Xcode project with **XcodeGen (`project.yml`)** to avoid `.pbxproj` churn.
-- Every milestone should compile with `xcodebuild`, pass `XCTest` unit tests, and verify UI on the iOS Simulator.
-- **v1 non-goals:** no login/accounts, no server/database, no subscriptions/ads, no quizzes/games.
+Use native controls for daily time, word mix, reminders, theme and widget definition visibility. Ask for permission when enabling notifications. Show frequency and quiet hours only while enabled. The default quiet period runs from 10 PM to 7 AM. A notification or widget opens Today.
 
-## Planned Milestones
-- **M1:** XcodeGen scaffold, starter `words.json`, personal queue + missed-day recycling, Today screen (Light/Dark), Learn / Skip / Share actions, and unit tests.
-- **M2:** Archive screen (searchable History by date + Custom Lists with share/copy) and Settings.
-- **M3:** WidgetKit Home Screen widget (App Group shared store) and persistent local notification nudges with Quiet Hours.
-- **M4:** App icon, Liquid Glass bottom switcher and Archive search, offline pronunciation, flashcard review, All Lists, Lock Screen widgets, redesigned Settings, and a typography audit. See `docs/M4_PLAN.md`.
+Home Screen widgets support small and medium sizes. Lock Screen widgets support rectangular and inline sizes. Inline always shows the word alone.

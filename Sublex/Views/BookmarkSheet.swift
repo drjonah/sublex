@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct BookmarkSheet: View {
-    @ObservedObject var model: AppModel
+    let model: AppModel
     let wordID: String
     @Environment(\.dismiss) private var dismiss
     @State private var newName = ""
@@ -18,7 +18,7 @@ struct BookmarkSheet: View {
                         } label: {
                             HStack {
                                 Text(list.name)
-                                    .font(SublexTheme.title(20))
+                                    .font(.system(.title3, design: .serif))
                                     .foregroundStyle(SublexTheme.foreground)
                                 Spacer()
                                 if list.contains(wordID) {
@@ -32,8 +32,8 @@ struct BookmarkSheet: View {
                     Button {
                         showNew = true
                     } label: {
-                        Text("+ New list")
-                            .font(SublexTheme.body(16))
+                        Label("New list", systemImage: "plus")
+                            .font(.body)
                             .foregroundStyle(SublexTheme.foreground)
                     }
                     .listRowBackground(SublexTheme.background)
@@ -57,6 +57,7 @@ struct BookmarkSheet: View {
                     }
                     newName = ""
                 }
+                .disabled(newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
         .presentationDetents([.medium, .large])

@@ -6,7 +6,7 @@ final class WordFeedM2Tests: XCTestCase {
         let url = Bundle(for: AppModel.self).url(forResource: "words", withExtension: "json")
         let data = try Data(contentsOf: XCTUnwrap(url))
         let list = try WordFeed.decode(data)
-        XCTAssertGreaterThanOrEqual(list.count, 65)
+        XCTAssertGreaterThanOrEqual(list.count, 365)
 
         var ids = Set<String>()
         var names = Set<String>()
@@ -58,7 +58,7 @@ final class ListsCRUDTests: XCTestCase {
     }
 
     @MainActor
-    func testCreateRenameDeleteAddRemoveAndExport() {
+    func testCreateRenameDeleteAddRemoveAndSearch() {
         let store = tempStore()
         let model = makeModel(store: store)
         let created = model.createList(named: "  Jonah's Favorites  ")
@@ -75,17 +75,16 @@ final class ListsCRUDTests: XCTestCase {
         model.renameList(id, to: "Megan's Favorites")
         XCTAssertEqual(model.lists[0].name, "Megan's Favorites")
 
-        let export = model.exportText(for: model.lists[0])
-        XCTAssertTrue(export.contains("Megan's Favorites"))
-        XCTAssertTrue(export.contains("2 words"))
-        XCTAssertTrue(export.contains("laconic"))
-        XCTAssertTrue(export.contains("Using very few words."))
-        XCTAssertTrue(export.contains("kayfabe"))
+        let list = model.lists[0]
+        XCTAssertEqual(model.words(in: list, query: "  LaCO  ").map(\.id), ["laconic"])
+        XCTAssertEqual(model.words(in: list, query: "STAGED").map(\.id), ["kayfabe"])
+        XCTAssertEqual(model.words(in: list, query: "  ").map(\.id), list.wordIDs)
+        XCTAssertTrue(model.words(in: list, query: "absent").isEmpty)
 
         model.removeWord("laconic", from: id)
         XCTAssertEqual(model.lists[0].wordIDs, ["kayfabe"])
         XCTAssertFalse(model.isSaved("laconic"))
-        XCTAssertTrue(model.exportText(for: model.lists[0]).contains("1 word"))
+        XCTAssertTrue(model.words(in: model.lists[0], query: "laconic").isEmpty)
 
         model.deleteList(id)
         XCTAssertTrue(model.lists.isEmpty)
@@ -136,16 +135,10 @@ final class HistorySearchTests: XCTestCase {
         XCTAssertTrue(HistoryBank.entries(learned: learned, words: catalog, query: "zzzz").isEmpty)
     }
 
-    func testSkippedWordsExcludedFromLearnedHistory() {
-        var engine = QueueEngine()
-        var state = engine.seeded(words: Array(catalog.values), now: date(20))
-        let skipped = state.currentID!
-        engine.skip(&state)
-        XCTAssertTrue(state.skipped.contains(skipped))
-        engine.learn(&state, now: date(20))
-        let entries = HistoryBank.entries(learned: state.learned, words: catalog)
-        XCTAssertFalse(entries.contains { $0.word.id == skipped })
-        XCTAssertEqual(entries.count, 1)
+    func testUnlearnedWordIsExcludedFromLearnedHistory() {
+        let engine = QueueEngine()
+        let state = engine.seeded(words: Array(catalog.values), now: date(20))
+        XCTAssertTrue(HistoryBank.entries(learned: state.learned, words: catalog).isEmpty)
     }
 }
 
@@ -187,29 +180,31 @@ final class SettingsAndMixTests: XCTestCase {
         var engine = QueueEngine()
         engine.register(mixedWords())
 
+        let now = Date()
+        let next = engine.nextDrop(after: now)
         engine.mix = .vocab
-        var vocabState = engine.seeded(words: mixedWords(), now: Date())
+        var vocabState = engine.seeded(words: mixedWords(), now: now)
         XCTAssertEqual(vocabState.currentID, "v0")
-        engine.skip(&vocabState)
+        engine.rollover(&vocabState, now: next)
         XCTAssertEqual(vocabState.currentID, "v1")
-        engine.learn(&vocabState, now: Date())
+        engine.learn(&vocabState, now: next)
         XCTAssertEqual(vocabState.currentID, "v1")
 
         engine.mix = .culture
-        var cultureState = engine.seeded(words: mixedWords(), now: Date())
+        var cultureState = engine.seeded(words: mixedWords(), now: now)
         XCTAssertEqual(cultureState.currentID, "c0")
-        engine.skip(&cultureState)
+        engine.rollover(&cultureState, now: next)
         XCTAssertEqual(cultureState.currentID, "c1")
 
         engine.mix = .both
-        var bothState = engine.seeded(words: mixedWords(), now: Date())
+        var bothState = engine.seeded(words: mixedWords(), now: now)
         XCTAssertEqual(bothState.currentID, "v0")
-        engine.skip(&bothState)
+        engine.rollover(&bothState, now: next)
         XCTAssertEqual(bothState.currentID, "c0")
     }
 
     @MainActor
-    func testAppModelMixChangeRealignsToday() {
+    func testMixChangePreservesTodayEvenAfterRelaunch() {
         let progress = ProgressStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json"))
         let lists = ListsStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json"))
         let suite = "m2.mix.\(UUID().uuidString)"
@@ -218,11 +213,11 @@ final class SettingsAndMixTests: XCTestCase {
         let model = AppModel(words: mixedWords(), store: progress, listsStore: lists, settingsStore: SettingsStore(defaults: defaults))
         XCTAssertEqual(model.today?.id, "v0")
         model.setWordMix(.culture)
-        XCTAssertEqual(model.today?.id, "c0")
-        XCTAssertFalse(model.state.skipped.contains("v0"))
-        XCTAssertTrue(model.state.unseen.contains("v0"))
-        model.setWordMix(.vocab)
-        XCTAssertEqual(model.today?.category, .vocab)
+        XCTAssertEqual(model.today?.id, "v0")
+        let reopened = AppModel(words: mixedWords(), store: progress, listsStore: lists,
+                                settingsStore: SettingsStore(defaults: defaults))
+        XCTAssertEqual(reopened.today?.id, "v0")
+        XCTAssertEqual(reopened.settings.wordMix, .culture)
         defaults.removePersistentDomain(forName: suite)
     }
 

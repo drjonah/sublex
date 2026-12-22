@@ -17,13 +17,17 @@ struct SublexTimelineProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<SublexEntry>) -> Void) {
         let now = Date()
-        let entry = SublexEntry(date: now, snapshot: currentSnapshot())
-        let next = Calendar.current.date(byAdding: .hour, value: 1, to: now) ?? now.addingTimeInterval(3600)
-        completion(Timeline(entries: [entry], policy: .after(next)))
+        let snapshots = WidgetSnapshotStore.shared.timeline()
+        var entries = [SublexEntry(date: now, snapshot: currentSnapshot(in: snapshots, now: now))]
+        entries += snapshots.filter { $0.updatedAt > now }.map {
+            SublexEntry(date: $0.updatedAt, snapshot: $0)
+        }
+        completion(Timeline(entries: entries, policy: .never))
     }
 
-    private func currentSnapshot() -> WidgetSnapshot {
-        WidgetSnapshotStore.shared.load() ?? .placeholder
+    private func currentSnapshot(in snapshots: [WidgetSnapshot] = WidgetSnapshotStore.shared.timeline(),
+                                 now: Date = Date()) -> WidgetSnapshot {
+        snapshots.last { $0.updatedAt <= now } ?? snapshots.first ?? .placeholder
     }
 }
 
@@ -115,9 +119,11 @@ struct SublexLockScreenView: View {
                         .font(.system(.headline, design: .serif))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                    Text(entry.snapshot.lockScreenDefinition)
-                        .font(.caption)
-                        .lineLimit(2)
+                    if entry.snapshot.showsDefinition {
+                        Text(entry.snapshot.lockScreenDefinition)
+                            .font(.caption)
+                            .lineLimit(2)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

@@ -3,13 +3,14 @@ import SwiftUI
 import WidgetKit
 
 @MainActor
-final class AppModel: ObservableObject {
-    @Published private(set) var state: QueueState
-    @Published private(set) var lists: [WordList]
-    @Published private(set) var reviewRecords: [String: ReviewRecord]
-    @Published var settings: AppSettings
+@Observable
+final class AppModel {
+    private(set) var state: QueueState
+    private(set) var lists: [WordList]
+    private(set) var reviewRecords: [String: ReviewRecord]
+    private(set) var settings: AppSettings
     private(set) var words: [String: Word] = [:]
-    private let catalog: [Word]
+    private var catalog: [Word]
     private let store: ProgressStore
     private let listsStore: ListsStore
     private let settingsStore: SettingsStore
@@ -18,16 +19,25 @@ final class AppModel: ObservableObject {
     private var engine: QueueEngine
     private let clock: () -> Date
     private let sync: FeedSync?
-    var notifications: NotificationManager?
+    private let notifications: NotificationManager?
+    private(set) var loadFailed = false
+    var saveFailed = false
+    private var savedIDs = Set<String>()
+    private var historyBank = HistoryBank(learned: [:], words: [:])
+    private var timeline = [WidgetSnapshot]()
+    private(set) var nextDrop: Date
+    private(set) var date: Date
 
     init(words: [Word], store: ProgressStore, engine: QueueEngine = QueueEngine(),
-         listsStore: ListsStore = ListsStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("unused-lists.json")),
+         listsStore: ListsStore = ListsStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("unused-lists-\(UUID().uuidString).json")),
          settingsStore: SettingsStore = SettingsStore(defaults: UserDefaults(suiteName: "app.sublex.isolated.\(UUID().uuidString)") ?? .standard),
          widgetStore: WidgetSnapshotStore = WidgetSnapshotStore(defaults: UserDefaults(suiteName: "app.sublex.widget.\(UUID().uuidString)") ?? .standard),
          reviewStore: ReviewStore = ReviewStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("unused-review-\(UUID().uuidString).json")),
          notifications: NotificationManager? = nil,
          sync: FeedSync? = nil, clock: @escaping () -> Date = Date.init) {
-        self.catalog = words
+        let now = clock()
+        let catalog = WordFeed.merging(words, with: sync?.cached() ?? [])
+        self.catalog = catalog
         self.store = store
         self.listsStore = listsStore
         self.settingsStore = settingsStore
@@ -36,82 +46,98 @@ final class AppModel: ObservableObject {
         self.notifications = notifications
         self.clock = clock
         self.sync = sync
-        for w in words { self.words[w.id] = w }
+        self.words = Dictionary(uniqueKeysWithValues: catalog.map { ($0.id, $0) })
         var engine = engine
-        engine.register(words)
-        let loadedSettings = settingsStore.load()
-        engine.mix = loadedSettings.wordMix
-        engine.dropTime = loadedSettings.dropTimeInterval
+        engine.register(catalog)
+        let settings = settingsStore.load()
+        engine.mix = settings.wordMix
+        engine.dropTime = settings.dropTimeInterval
         self.engine = engine
-        self.settings = loadedSettings
-        self.lists = listsStore.load().lists
-        self.reviewRecords = reviewStore.load().records
-        if var saved = store.load() {
-            engine.appendNew(words, to: &saved)
-            engine.rollover(&saved, now: clock())
-            engine.realignForMix(&saved)
-            state = saved
-        } else {
-            state = engine.seeded(words: words, now: clock())
+        self.settings = settings
+        date = now
+        nextDrop = engine.nextDrop(after: now)
+        lists = []
+        reviewRecords = [:]
+        state = QueueState()
+        do {
+            guard !catalog.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
+            lists = try listsStore.read()?.lists ?? []
+            reviewRecords = try reviewStore.read()?.records ?? [:]
+            let previous = try store.read()
+            var current = previous ?? engine.seeded(words: catalog, now: now)
+            engine.appendNew(catalog, to: &current)
+            engine.rollover(&current, now: now)
+            engine.fillVacancy(&current)
+            state = current
+            savedIDs = Set(lists.flatMap(\.wordIDs))
+            rebuildHistory()
+            if current != previous { store.save(current, onFailure: reportFailure) }
+            updateTimeline()
+        } catch {
+            // Never replace an unreadable file with an empty history.
+            loadFailed = true
         }
-        persist()
     }
 
     var today: Word? { state.currentID.flatMap { words[$0] } }
     var isLearned: Bool { state.isCurrentLearned }
     var streak: Int { state.streak }
-    var date: Date { clock() }
+    var bestStreak: Int { max(state.bestStreak ?? 0, streak) }
+    var canReview: Bool { state.learned.keys.contains { words[$0] != nil } }
 
     func learn() {
+        guard clock() < nextDrop else { refresh(); return }
         mutate { engine.learn(&$0, now: clock()) }
-        notifications?.cancelToday()
     }
-    func skip() { mutate { engine.skip(&$0) } }
-    func refresh() {
-        mutate { engine.rollover(&$0, now: clock()) }
-        syncNotifications()
+
+    func refresh(calendarChanged: Bool = false) {
+        guard !loadFailed else { return }
+        date = clock()
+        if calendarChanged {
+            engine.calendar = .current
+            rebuildHistory()
+        }
+        nextDrop = engine.nextDrop(after: date)
+        if !mutate({ engine.rollover(&$0, now: date) }) {
+            if calendarChanged { updateTimeline() }
+            else { syncNotifications() }
+        }
     }
 
     func syncFeed() async {
-        guard let sync else { return }
-        let fetched = await sync.fetch(now: clock())
-        guard !fetched.isEmpty else { return }
-        for w in fetched { words[w.id] = w }
-        engine.register(fetched)
-        mutate { engine.appendNew(fetched, to: &$0) }
+        guard !loadFailed, let sync else { return }
+        let additions = await sync.fetch(now: clock()).filter { words[$0.id] == nil }
+        guard !additions.isEmpty else { return }
+        catalog += additions
+        for word in additions { words[word.id] = word }
+        engine.register(additions)
+        rebuildHistory()
+        if !mutate({ engine.appendNew(additions, to: &$0) }) { updateTimeline() }
     }
 
-    // MARK: History
+    private func rebuildHistory() {
+        historyBank = HistoryBank(learned: state.learned, missed: state.missed ?? [:], words: words, calendar: engine.calendar)
+    }
 
     func history(query: String = "", filter: HistoryFilter = .all) -> [HistoryEntry] {
-        HistoryBank.entries(
-            learned: state.learned,
-            words: words,
-            query: query,
-            filter: filter,
-            now: clock()
-        )
+        historyBank.results(query: query, filter: filter, now: date)
     }
 
     // MARK: Review
 
     func makeReviewSession() -> ReviewSession {
-        ReviewSession.start(learned: state.learned, records: reviewRecords)
+        ReviewSession.start(learned: state.learned.filter { words[$0.key] != nil }, records: reviewRecords)
     }
 
     func saveReviewRecords(_ records: [String: ReviewRecord]) {
         reviewRecords = records
-        reviewStore.save(ReviewState(records: records))
+        persistReviews()
     }
 
     // MARK: Lists
 
     func isSaved(_ wordID: String) -> Bool {
-        lists.contains { $0.contains(wordID) }
-    }
-
-    func listsContaining(_ wordID: String) -> [WordList] {
-        lists.filter { $0.contains(wordID) }
+        savedIDs.contains(wordID)
     }
 
     @discardableResult
@@ -157,12 +183,13 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func words(in list: WordList) -> [Word] {
-        list.wordIDs.compactMap { words[$0] }
-    }
-
-    func exportText(for list: WordList) -> String {
-        list.formattedText(words: words)
+    func words(in list: WordList, query: String = "") -> [Word] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return list.wordIDs.compactMap { id in
+            guard let word = words[id] else { return nil }
+            return needle.isEmpty || word.word.localizedStandardContains(needle)
+                || word.definition.localizedStandardContains(needle) ? word : nil
+        }
     }
 
     func sortedLists(query: String = "", sort: ListSort = .recent) -> [WordList] {
@@ -212,6 +239,7 @@ final class AppModel: ObservableObject {
         updateSettings { $0.widgetDisplay = display }
     }
 
+    #if DEBUG
     // MARK: Developer fixtures
 
     func seedTwoWeeksOfDemoHistory() {
@@ -219,68 +247,98 @@ final class AppModel: ObservableObject {
         state = fixture.state
         lists = fixture.lists
         reviewRecords = fixture.reviews
+        rebuildHistory()
         persist()
         persistLists()
         persistReviews()
     }
 
     func resetLocalData() {
-        store.delete()
-        listsStore.delete()
-        reviewStore.delete()
         lists = []
         reviewRecords = [:]
         state = engine.seeded(words: catalog, now: clock())
+        rebuildHistory()
         persist()
         persistLists()
         persistReviews()
     }
 
+    #endif
+
     private func apply(_ next: AppSettings) {
-        let mixChanged = next.wordMix != settings.wordMix
-        let dropChanged = next.dropHour != settings.dropHour || next.dropMinute != settings.dropMinute
+        let old = settings
+        guard !loadFailed, old != next else { return }
         settings = next
         settingsStore.save(next)
         engine.mix = next.wordMix
         engine.dropTime = next.dropTimeInterval
-        if mixChanged {
-            mutate { engine.realignForMix(&$0) }
-        } else if dropChanged {
-            refresh()
-        } else {
-            publishWidget()
+        let timingChanged = old.dropTimeInterval != next.dropTimeInterval
+        if timingChanged || old.wordMix != next.wordMix {
+            date = clock()
+            nextDrop = engine.nextDrop(after: date)
+            if mutate({ state in
+                engine.rollover(&state, now: date)
+                engine.fillVacancy(&state)
+            }) { return }
+        }
+        if timingChanged || old.wordMix != next.wordMix || old.widgetDisplay != next.widgetDisplay {
+            updateTimeline()
+        } else if old.nudgeIntensity != next.nudgeIntensity || old.remindersEnabled != next.remindersEnabled ||
+                    old.quietStartHour != next.quietStartHour || old.quietStartMinute != next.quietStartMinute ||
+                    old.quietEndHour != next.quietEndHour || old.quietEndMinute != next.quietEndMinute {
             syncNotifications()
         }
     }
 
-    private func mutate(_ change: (inout QueueState) -> Void) {
+    @discardableResult
+    private func mutate(_ change: (inout QueueState) -> Void) -> Bool {
+        guard !loadFailed else { return false }
         var next = state
         change(&next)
+        guard next != state else { return false }
+        let historyChanged = next.learned != state.learned || next.missed != state.missed
         state = next
+        if historyChanged { rebuildHistory() }
         persist()
+        return true
+    }
+
+    private var reportFailure: @MainActor () -> Void {
+        { [weak self] in self?.saveFailed = true }
     }
 
     private func persist() {
-        store.save(state)
-        publishWidget()
+        guard !loadFailed else { return }
+        store.save(state, onFailure: reportFailure)
+        updateTimeline()
+    }
+
+    private func persistLists() {
+        guard !loadFailed else { return }
+        savedIDs = Set(lists.flatMap(\.wordIDs))
+        listsStore.save(ListsState(lists: lists), onFailure: reportFailure)
+    }
+
+    private func persistReviews() {
+        guard !loadFailed else { return }
+        reviewStore.save(ReviewState(records: reviewRecords), onFailure: reportFailure)
+    }
+
+    func retrySaving() {
+        persist()
+        persistLists()
+        persistReviews()
+    }
+
+    private func updateTimeline() {
+        timeline = engine.timeline(state: state, words: words, display: settings.widgetDisplay, now: clock())
+        if widgetStore.save(timeline), notifications != nil {
+            WidgetCenter.shared.reloadAllTimelines()
+        }
         syncNotifications()
     }
 
-    private func persistLists() { listsStore.save(ListsState(lists: lists)) }
-
-    private func persistReviews() { reviewStore.save(ReviewState(records: reviewRecords)) }
-
-    func publishWidget() {
-        widgetStore.save(WidgetSnapshot.make(
-            word: today,
-            isLearned: isLearned,
-            display: settings.widgetDisplay,
-            now: clock()
-        ))
-        WidgetCenter.shared.reloadAllTimelines()
-    }
-
     func syncNotifications() {
-        notifications?.reschedule(word: today, isLearned: isLearned, settings: settings, now: clock())
+        notifications?.reschedule(timeline: timeline, settings: settings, now: clock())
     }
 }

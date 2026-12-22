@@ -1,7 +1,5 @@
 import Foundation
 
-/// Persists `WidgetSnapshot` in the App Group suite, or `UserDefaults.standard` when
-/// the group container is unavailable (unsigned Simulator).
 struct WidgetSnapshotStore {
     static let storageKey = "widgetSnapshot"
     var defaults: UserDefaults
@@ -12,13 +10,21 @@ struct WidgetSnapshotStore {
         self.defaults = defaults
     }
 
-    func load() -> WidgetSnapshot? {
-        guard let data = defaults.data(forKey: Self.storageKey) else { return nil }
-        return try? JSONDecoder().decode(WidgetSnapshot.self, from: data)
+    func timeline() -> [WidgetSnapshot] {
+        guard let data = defaults.data(forKey: Self.storageKey) else { return [] }
+        let decoder = JSONDecoder()
+        if let snapshots = try? decoder.decode([WidgetSnapshot].self, from: data) { return snapshots }
+        if let legacy = try? decoder.decode(WidgetSnapshot.self, from: data) { return [legacy] }
+        return []
     }
 
-    func save(_ snapshot: WidgetSnapshot) {
-        guard let data = try? JSONEncoder().encode(snapshot) else { return }
+    func load() -> WidgetSnapshot? { timeline().first }
+    func save(_ snapshot: WidgetSnapshot) { save([snapshot]) }
+
+    @discardableResult
+    func save(_ snapshots: [WidgetSnapshot]) -> Bool {
+        guard let data = try? JSONEncoder().encode(snapshots), timeline() != snapshots else { return false }
         defaults.set(data, forKey: Self.storageKey)
+        return true
     }
 }
