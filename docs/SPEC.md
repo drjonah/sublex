@@ -51,3 +51,4 @@ Sublex is a minimalist, monochrome iOS word-of-the-day app built in native Swift
 - **M1:** XcodeGen scaffold, starter `words.json`, personal queue + missed-day recycling, Today screen (Light/Dark), Learn / Skip / Share actions, and unit tests.
 - **M2:** Archive screen (searchable History by date + Custom Lists with share/copy) and Settings.
 - **M3:** WidgetKit Home Screen widget (App Group shared store) and persistent local notification nudges with Quiet Hours.
+- **M4:** App icon, Liquid Glass bottom switcher and Archive search, offline pronunciation, flashcard review, All Lists, Lock Screen widgets, redesigned Settings, and a typography audit. See `docs/M4_PLAN.md`.

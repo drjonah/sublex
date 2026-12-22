@@ -4,16 +4,15 @@ struct SettingsView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var notifications: NotificationManager
     @State private var showDropTime = false
-    @State private var showWordMix = false
     @State private var showQuietHours = false
-    @State private var showWidget = false
     @State private var dropDraft = Date()
     @State private var quietStartDraft = Date()
     @State private var quietEndDraft = Date()
+    @State private var confirmReset = false
 
     var body: some View {
         ZStack {
-            Theme.background.ignoresSafeArea()
+            SublexTheme.background.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     section("APPEARANCE") {
@@ -28,22 +27,30 @@ struct SettingsView: View {
                                 set: { model.setAppearance($0) }
                             )
                         )
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: SublexTheme.rowHeight)
                     }
                     section("DAILY WORD") {
                         settingsRow("Drop time", value: model.settings.dropTimeLabel) {
                             dropDraft = model.settings.dropTimeDate
                             showDropTime = true
                         }
-                        divider
-                        settingsRow("Word mix", value: model.settings.wordMix.title) {
-                            showWordMix = true
+                        hairline
+                        Menu {
+                            ForEach(WordMix.allCases) { mix in
+                                Button(mix.title) { model.setWordMix(mix) }
+                            }
+                        } label: {
+                            settingsRowLabel("Word mix", value: model.settings.wordMix.title)
                         }
                     }
-                    section("NUDGES") {
-                        VStack(alignment: .leading, spacing: 12) {
+                    section("NOTIFICATIONS") {
+                        VStack(alignment: .leading, spacing: 10) {
                             Text("Intensity")
-                                .font(Theme.sans(17))
-                                .foregroundStyle(Theme.foreground)
+                                .font(SublexTheme.body(17))
+                                .foregroundStyle(SublexTheme.foreground)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.top, 12)
                             MonoSegment(
                                 options: NudgeIntensity.allCases.map { ($0, $0.title) },
                                 selection: Binding(
@@ -51,65 +58,122 @@ struct SettingsView: View {
                                     set: { model.setNudgeIntensity($0) }
                                 )
                             )
+                            .padding(.bottom, 12)
                         }
-                        divider
+                        .padding(.horizontal, 16)
+                        hairline
                         settingsRow("Quiet hours", value: model.settings.quietHoursLabel) {
                             quietStartDraft = model.settings.quietStartDate
                             quietEndDraft = model.settings.quietEndDate
                             showQuietHours = true
                         }
-                        divider
+                        hairline
                         HStack {
                             Text("Notifications")
-                                .font(Theme.sans(17))
-                                .foregroundStyle(Theme.foreground)
+                                .font(SublexTheme.body(17))
+                                .foregroundStyle(SublexTheme.foreground)
                             Spacer()
                             Text(notifications.statusLabel)
-                                .font(Theme.sans(16))
-                                .foregroundStyle(Theme.secondary)
+                                .font(SublexTheme.body(16))
+                                .foregroundStyle(SublexTheme.secondary)
                         }
-                        .padding(.vertical, 6)
+                        .padding(.horizontal, 16)
+                        .frame(height: SublexTheme.rowHeight)
                         if !notifications.isAuthorized {
+                            hairline
                             Button {
-                                Task { await notifications.requestAuthorization(); model.syncNotifications() }
+                                Task {
+                                    await notifications.requestAuthorization()
+                                    model.syncNotifications()
+                                }
                             } label: {
-                                Text(notifications.authorizationStatus == .denied ? "Notifications are off in iOS Settings" : "Enable notifications")
-                                    .font(Theme.sans(15))
-                                    .foregroundStyle(Theme.foreground)
+                                HStack {
+                                    Text("Enable notifications")
+                                        .font(SublexTheme.body(17))
+                                        .foregroundStyle(SublexTheme.foreground)
+                                    Spacer()
+                                }
+                                .padding(.horizontal, 16)
+                                .frame(height: SublexTheme.rowHeight)
                             }
                             .buttonStyle(.plain)
                             .disabled(notifications.authorizationStatus == .denied)
                         }
-                        divider
+                        hairline
                         Button {
                             notifications.sendTestNudge(word: model.today)
                         } label: {
-                            Text("Send test nudge (5s)")
-                                .font(Theme.sans(15))
-                                .foregroundStyle(Theme.secondary)
+                            HStack {
+                                Text("Send test nudge (5s)")
+                                    .font(SublexTheme.body(17))
+                                    .foregroundStyle(SublexTheme.foreground)
+                                Spacer()
+                            }
+                            .padding(.horizontal, 16)
+                            .frame(height: SublexTheme.rowHeight)
                         }
                         .buttonStyle(.plain)
                     }
                     section("WIDGET") {
-                        settingsRow("Display", value: model.settings.widgetDisplay.title) {
-                            showWidget = true
+                        Menu {
+                            ForEach(WidgetDisplay.allCases) { display in
+                                Button(display.title) { model.setWidgetDisplay(display) }
+                            }
+                        } label: {
+                            settingsRowLabel("Display", value: model.settings.widgetDisplay.title)
                         }
                     }
+                    #if DEBUG
+                    section("DEVELOPER") {
+                        Button {
+                            model.seedTwoWeeksOfDemoHistory()
+                        } label: {
+                            HStack {
+                                Text("Seed 2 weeks of demo history")
+                                    .font(SublexTheme.body(17))
+                                    .foregroundStyle(SublexTheme.foreground)
+                                Spacer()
+                            }
+                            .padding(.horizontal, 16)
+                            .frame(height: SublexTheme.rowHeight)
+                        }
+                        .buttonStyle(.plain)
+                        hairline
+                        Button { confirmReset = true } label: {
+                            HStack {
+                                Text("Reset local data")
+                                    .font(SublexTheme.body(17))
+                                    .foregroundStyle(SublexTheme.foreground)
+                                Spacer()
+                            }
+                            .padding(.horizontal, 16)
+                            .frame(height: SublexTheme.rowHeight)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    #endif
+                    Text(AppVersion.label())
+                        .font(SublexTheme.body(13))
+                        .foregroundStyle(SublexTheme.secondary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 8)
+                        .padding(.bottom, 12)
                 }
-                .padding(.horizontal, 24)
+                .padding(.horizontal, SublexTheme.margin)
                 .padding(.top, 8)
                 .padding(.bottom, 32)
             }
         }
+        .toolbar(.visible, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text("Settings")
-                    .font(Theme.serif(22))
-                    .foregroundStyle(Theme.foreground)
+                    .font(SublexTheme.title(22))
+                    .foregroundStyle(SublexTheme.foreground)
             }
         }
-        .toolbarBackground(Theme.background, for: .navigationBar)
+        .toolbarBackground(SublexTheme.background, for: .navigationBar)
         .sheet(isPresented: $showDropTime) {
             pickerSheet(title: "Drop time") {
                 DatePicker("Drop time", selection: $dropDraft, displayedComponents: .hourAndMinute)
@@ -130,56 +194,61 @@ struct SettingsView: View {
                 model.setQuietHours(start: quietStartDraft, end: quietEndDraft)
             }
         }
-        .confirmationDialog("Word mix", isPresented: $showWordMix, titleVisibility: .visible) {
-            ForEach(WordMix.allCases) { mix in
-                Button(mix.title) { model.setWordMix(mix) }
-            }
+        .confirmationDialog("Reset local data?", isPresented: $confirmReset, titleVisibility: .visible) {
+            Button("Reset", role: .destructive) { model.resetLocalData() }
         }
         .task { await notifications.refreshStatus() }
-        .confirmationDialog("Widget display", isPresented: $showWidget, titleVisibility: .visible) {
-            ForEach(WidgetDisplay.allCases) { display in
-                Button(display.title) { model.setWidgetDisplay(display) }
-            }
-        }
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 10) {
             Text(title)
-                .font(Theme.sans(12))
+                .font(SublexTheme.label(12, weight: .medium))
                 .tracking(1.2)
-                .foregroundStyle(Theme.secondary)
-            content()
+                .foregroundStyle(SublexTheme.secondary)
+            VStack(spacing: 0) {
+                content()
+            }
+            .overlay(
+                RoundedRectangle(cornerRadius: SublexTheme.cardRadius)
+                    .stroke(SublexTheme.hairline, lineWidth: SublexTheme.hairlineWidth)
+            )
         }
     }
 
     private func settingsRow(_ title: String, value: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack {
-                Text(title)
-                    .font(Theme.sans(17))
-                    .foregroundStyle(Theme.foreground)
-                Spacer()
-                Text(value)
-                    .font(Theme.sans(16))
-                    .foregroundStyle(Theme.secondary)
-                Image(systemName: "chevron.right")
-                    .font(Theme.sans(13))
-                    .foregroundStyle(Theme.secondary)
-            }
-            .padding(.vertical, 6)
+            settingsRowLabel(title, value: value)
         }
         .buttonStyle(.plain)
     }
 
-    private var divider: some View {
-        Rectangle().fill(Theme.secondary.opacity(0.2)).frame(height: 0.5)
+    private func settingsRowLabel(_ title: String, value: String) -> some View {
+        HStack {
+            Text(title)
+                .font(SublexTheme.body(17))
+                .foregroundStyle(SublexTheme.foreground)
+            Spacer()
+            Text(value)
+                .font(SublexTheme.body(16))
+                .foregroundStyle(SublexTheme.secondary)
+            Image(systemName: "chevron.right")
+                .font(SublexTheme.body(13))
+                .foregroundStyle(SublexTheme.secondary)
+        }
+        .padding(.horizontal, 16)
+        .frame(height: SublexTheme.rowHeight)
+        .contentShape(Rectangle())
+    }
+
+    private var hairline: some View {
+        Rectangle().fill(SublexTheme.hairline).frame(height: SublexTheme.hairlineWidth)
     }
 
     private func pickerSheet<Content: View>(title: String, @ViewBuilder content: () -> Content, onSave: @escaping () -> Void) -> some View {
         NavigationStack {
             ZStack {
-                Theme.background.ignoresSafeArea()
+                SublexTheme.background.ignoresSafeArea()
                 content()
             }
             .navigationTitle(title)
@@ -191,7 +260,7 @@ struct SettingsView: View {
                         showDropTime = false
                         showQuietHours = false
                     }
-                    .foregroundStyle(Theme.foreground)
+                    .foregroundStyle(SublexTheme.foreground)
                 }
             }
         }
@@ -210,16 +279,16 @@ struct MonoSegment<Value: Hashable>: View {
                     selection = value
                 } label: {
                     Text(title)
-                        .font(Theme.sans(15))
+                        .font(SublexTheme.body(15))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
-                        .foregroundStyle(selection == value ? Theme.background : Theme.foreground)
-                        .background(selection == value ? Theme.foreground : Color.clear, in: Capsule())
+                        .foregroundStyle(selection == value ? SublexTheme.background : SublexTheme.foreground)
+                        .background(selection == value ? SublexTheme.foreground : Color.clear, in: Capsule())
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(3)
-        .overlay(Capsule().stroke(Theme.secondary.opacity(0.35)))
+        .overlay(Capsule().stroke(SublexTheme.hairline, lineWidth: SublexTheme.hairlineWidth))
     }
 }

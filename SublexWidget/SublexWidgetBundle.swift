@@ -5,5 +5,6 @@ import WidgetKit
 struct SublexWidgetBundle: WidgetBundle {
     var body: some Widget {
         SublexHomeWidget()
+        SublexLockScreenWidget()
     }
 }

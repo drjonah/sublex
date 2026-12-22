@@ -22,4 +22,8 @@ struct ListsStore {
         guard let data = try? JSONEncoder().encode(state) else { return }
         try? data.write(to: fileURL, options: .atomic)
     }
+
+    func delete() {
+        try? FileManager.default.removeItem(at: fileURL)
+    }
 }

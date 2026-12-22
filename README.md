@@ -2,7 +2,7 @@
 
 Minimalist, monochrome iOS word-of-the-day app. Native SwiftUI + WidgetKit, no backend, no accounts.
 
-One word each morning, a personal queue, Archive history and lists, Home Screen widget, and local notification nudges that stop when you mark the word learned.
+One word each morning, a personal queue, Archive history and lists, flashcard review, Home Screen and Lock Screen widgets, and local notification nudges that stop when you mark the word learned.
 
 ## Quick start
 

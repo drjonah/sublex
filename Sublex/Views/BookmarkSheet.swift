@@ -10,7 +10,7 @@ struct BookmarkSheet: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Theme.background.ignoresSafeArea()
+                SublexTheme.background.ignoresSafeArea()
                 List {
                     ForEach(model.lists) { list in
                         Button {
@@ -18,25 +18,25 @@ struct BookmarkSheet: View {
                         } label: {
                             HStack {
                                 Text(list.name)
-                                    .font(Theme.serif(20))
-                                    .foregroundStyle(Theme.foreground)
+                                    .font(SublexTheme.title(20))
+                                    .foregroundStyle(SublexTheme.foreground)
                                 Spacer()
                                 if list.contains(wordID) {
                                     Image(systemName: "checkmark")
-                                        .foregroundStyle(Theme.foreground)
+                                        .foregroundStyle(SublexTheme.foreground)
                                 }
                             }
                         }
-                        .listRowBackground(Theme.background)
+                        .listRowBackground(SublexTheme.background)
                     }
                     Button {
                         showNew = true
                     } label: {
                         Text("+ New list")
-                            .font(Theme.sans(16))
-                            .foregroundStyle(Theme.foreground)
+                            .font(SublexTheme.body(16))
+                            .foregroundStyle(SublexTheme.foreground)
                     }
-                    .listRowBackground(Theme.background)
+                    .listRowBackground(SublexTheme.background)
                 }
                 .scrollContentBackground(.hidden)
             }
@@ -45,7 +45,7 @@ struct BookmarkSheet: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
-                        .foregroundStyle(Theme.foreground)
+                        .foregroundStyle(SublexTheme.foreground)
                 }
             }
             .alert("New list", isPresented: $showNew) {

@@ -6,12 +6,15 @@ import WidgetKit
 final class AppModel: ObservableObject {
     @Published private(set) var state: QueueState
     @Published private(set) var lists: [WordList]
+    @Published private(set) var reviewRecords: [String: ReviewRecord]
     @Published var settings: AppSettings
     private(set) var words: [String: Word] = [:]
+    private let catalog: [Word]
     private let store: ProgressStore
     private let listsStore: ListsStore
     private let settingsStore: SettingsStore
     private let widgetStore: WidgetSnapshotStore
+    private let reviewStore: ReviewStore
     private var engine: QueueEngine
     private let clock: () -> Date
     private let sync: FeedSync?
@@ -21,12 +24,15 @@ final class AppModel: ObservableObject {
          listsStore: ListsStore = ListsStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("unused-lists.json")),
          settingsStore: SettingsStore = SettingsStore(defaults: UserDefaults(suiteName: "app.sublex.isolated.\(UUID().uuidString)") ?? .standard),
          widgetStore: WidgetSnapshotStore = WidgetSnapshotStore(defaults: UserDefaults(suiteName: "app.sublex.widget.\(UUID().uuidString)") ?? .standard),
+         reviewStore: ReviewStore = ReviewStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("unused-review-\(UUID().uuidString).json")),
          notifications: NotificationManager? = nil,
          sync: FeedSync? = nil, clock: @escaping () -> Date = Date.init) {
+        self.catalog = words
         self.store = store
         self.listsStore = listsStore
         self.settingsStore = settingsStore
         self.widgetStore = widgetStore
+        self.reviewStore = reviewStore
         self.notifications = notifications
         self.clock = clock
         self.sync = sync
@@ -39,6 +45,7 @@ final class AppModel: ObservableObject {
         self.engine = engine
         self.settings = loadedSettings
         self.lists = listsStore.load().lists
+        self.reviewRecords = reviewStore.load().records
         if var saved = store.load() {
             engine.appendNew(words, to: &saved)
             engine.rollover(&saved, now: clock())
@@ -76,8 +83,25 @@ final class AppModel: ObservableObject {
 
     // MARK: History
 
-    func history(query: String = "") -> [HistoryEntry] {
-        HistoryBank.entries(learned: state.learned, words: words, query: query)
+    func history(query: String = "", filter: HistoryFilter = .all) -> [HistoryEntry] {
+        HistoryBank.entries(
+            learned: state.learned,
+            words: words,
+            query: query,
+            filter: filter,
+            now: clock()
+        )
+    }
+
+    // MARK: Review
+
+    func makeReviewSession() -> ReviewSession {
+        ReviewSession.start(learned: state.learned, records: reviewRecords)
+    }
+
+    func saveReviewRecords(_ records: [String: ReviewRecord]) {
+        reviewRecords = records
+        reviewStore.save(ReviewState(records: records))
     }
 
     // MARK: Lists
@@ -141,6 +165,10 @@ final class AppModel: ObservableObject {
         list.formattedText(words: words)
     }
 
+    func sortedLists(query: String = "", sort: ListSort = .recent) -> [WordList] {
+        ListCatalog.filtered(lists, query: query, sort: sort)
+    }
+
     // MARK: Settings
 
     func updateSettings(_ change: (inout AppSettings) -> Void) {
@@ -184,6 +212,30 @@ final class AppModel: ObservableObject {
         updateSettings { $0.widgetDisplay = display }
     }
 
+    // MARK: Developer fixtures
+
+    func seedTwoWeeksOfDemoHistory() {
+        let fixture = DemoSeed.twoWeekFixture(words: catalog, now: clock())
+        state = fixture.state
+        lists = fixture.lists
+        reviewRecords = fixture.reviews
+        persist()
+        persistLists()
+        persistReviews()
+    }
+
+    func resetLocalData() {
+        store.delete()
+        listsStore.delete()
+        reviewStore.delete()
+        lists = []
+        reviewRecords = [:]
+        state = engine.seeded(words: catalog, now: clock())
+        persist()
+        persistLists()
+        persistReviews()
+    }
+
     private func apply(_ next: AppSettings) {
         let mixChanged = next.wordMix != settings.wordMix
         let dropChanged = next.dropHour != settings.dropHour || next.dropMinute != settings.dropMinute
@@ -215,6 +267,8 @@ final class AppModel: ObservableObject {
     }
 
     private func persistLists() { listsStore.save(ListsState(lists: lists)) }
+
+    private func persistReviews() { reviewStore.save(ReviewState(records: reviewRecords)) }
 
     func publishWidget() {
         widgetStore.save(WidgetSnapshot.make(

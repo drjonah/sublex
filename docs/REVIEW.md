@@ -1,6 +1,6 @@
 # Sublex morning review
 
-A practical walkthrough of what is on `developer` after M1–M3, and how to run it on your iPhone.
+A practical walkthrough of what is on `developer` after M1–M4, and how to run it on your iPhone.
 
 ## What shipped
 
@@ -10,6 +10,8 @@ A practical walkthrough of what is on `developer` after M1–M3, and how to run 
 
 **M3 — Widget and nudges.** Home Screen widget (`SublexWidgetExtension`) in Small and Medium, App Group snapshot store, local notification drop + follow-ups that stop when you tap **I know this word**, Quiet Hours, and a 5-second test nudge in Settings.
 
+**M4 — Icon, chrome, review, and polish.** App icon from the supplied `S.` master (Light, Dark, Tinted). Floating Liquid Glass `Today | Archive` switcher with a morphing Archive search orb and filter chips. Offline pronunciation. Flashcard review of learned words. `See all` lists. Lock Screen widgets. Redesigned Settings with a version footer and Debug seed/reset.
+
 ## Module map
 
 | Area | Where |
@@ -18,11 +20,14 @@ A practical walkthrough of what is on `developer` after M1–M3, and how to run 
 | Bundled feed + GitHub sync | `Sublex/FeedSync/`, `data/words.json` |
 | Persistence, App Group snapshot | `Sublex/Store/` |
 | Screens | `Sublex/Views/` |
-| Colors and type | `Sublex/Theme/` |
+| Colors and type | `Sublex/Theme/` (`SublexTheme`) |
+| Offline pronunciation | `Sublex/Speech/` |
+| Review session + history search | `Sublex/Models/ReviewSession.swift`, `HistoryBank.swift` |
 | Nudge math + `UNUserNotificationCenter` | `Sublex/Notifications/` |
 | Widget UI | `SublexWidget/` |
 | Unit tests | `SublexTests/` |
 | Project source of truth | `project.yml` (`xcodegen generate`) |
+| M4 plan | `docs/M4_PLAN.md` |
 
 ## Open and run on iPhone
 
@@ -44,9 +49,21 @@ Unsigned Simulator builds still launch: the widget store falls back to `UserDefa
 
 Drop time, intensity, and quiet hours reschedule as soon as you change them, and again when the app returns to the foreground.
 
+## Review, search, and pronunciation
+
+On Archive, tap **Review learned words** for a five-card session. Tap the card or **Reveal definition**, then **Forgot** or **Got it**. Forgot puts the word back in the same session and raises its later priority.
+
+The bottom **Today | Archive** capsule is the only glass chrome. On Archive, the circular search button opens a bottom search field and chips: All, Noun, Verb, Adj, Culture, This week, This month. Search matches the word, definition, part of speech, and dates such as `Dec` or `December`. Tap **Archive** again to jump back to the top.
+
+The speaker beside the phonetic line reads the word with the on-device US English voice. It works offline.
+
+On a Debug build, Settings → **Developer** → **Seed 2 weeks of demo history** fills Archive, search, and review. **Reset local data** clears progress, lists, and review records.
+
 ## Add the widget
 
 Long-press the Home Screen → **+** → **Sublex**. Choose Small or Medium. Settings → Widget → Display switches **Word + Definition** vs **Word only**. The gray dot means today's word is still unlearned. Tapping the widget opens Sublex.
+
+Lock Screen: long-press the Lock Screen → **Customize** → add **Sublex**. Rectangular shows the word and a short definition. Inline shows the word only.
 
 ## Add or edit words
 
@@ -64,5 +81,8 @@ Simulator compile check:
 
 ```bash
 xcodebuild -scheme Sublex -destination 'platform=iOS Simulator,name=iPhone 17' -configuration Debug CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project Sublex.xcodeproj -target SublexWidgetExtension -destination 'platform=iOS Simulator,name=iPhone 17' -configuration Debug CODE_SIGNING_ALLOWED=NO build
 xcodebuild -scheme Sublex -destination 'platform=iOS Simulator,name=iPhone 17' -configuration Debug CODE_SIGNING_ALLOWED=NO test
 ```
+
+M4 Simulator captures: `docs/screenshots/today-m4.png`, `archive-m4.png`, `archive-search-m4.png`, `review-m4.png`, `settings-m4.png`. Launch arguments `-screenshotToday`, `-screenshotArchive`, `-screenshotArchiveSearch`, `-screenshotReview`, and `-screenshotSettings` load two weeks of demo history in Light appearance.

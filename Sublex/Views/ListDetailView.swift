@@ -13,25 +13,25 @@ struct ListDetailView: View {
 
     var body: some View {
         ZStack {
-            Theme.background.ignoresSafeArea()
+            SublexTheme.background.ignoresSafeArea()
             if let list {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         Text(list.name)
-                            .font(Theme.serif(34))
-                            .foregroundStyle(Theme.foreground)
+                            .font(SublexTheme.title(34))
+                            .foregroundStyle(SublexTheme.foreground)
                         Text("\(list.wordCount) word\(list.wordCount == 1 ? "" : "s")")
-                            .font(Theme.sans(15))
-                            .foregroundStyle(Theme.secondary)
+                            .font(SublexTheme.body(15))
+                            .foregroundStyle(SublexTheme.secondary)
                         ForEach(model.words(in: list)) { word in
                             Button { selectedWord = word } label: {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(word.word)
-                                        .font(Theme.serif(24))
-                                        .foregroundStyle(Theme.foreground)
+                                        .font(SublexTheme.word(24))
+                                        .foregroundStyle(SublexTheme.foreground)
                                     Text(word.definition)
-                                        .font(Theme.sans(15))
-                                        .foregroundStyle(Theme.secondary)
+                                        .font(SublexTheme.body(15))
+                                        .foregroundStyle(SublexTheme.secondary)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(.vertical, 10)
@@ -42,13 +42,14 @@ struct ListDetailView: View {
                                     model.removeWord(word.id, from: list.id)
                                 }
                             }
-                            Divider().overlay(Theme.secondary.opacity(0.2))
+                            Rectangle().fill(SublexTheme.hairline).frame(height: SublexTheme.hairlineWidth)
                         }
                     }
-                    .padding(24)
+                    .padding(SublexTheme.margin)
                 }
             }
         }
+        .toolbar(.visible, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -67,7 +68,7 @@ struct ListDetailView: View {
                             Image(systemName: "ellipsis")
                         }
                     }
-                    .foregroundStyle(Theme.foreground)
+                    .foregroundStyle(SublexTheme.foreground)
                 }
             }
         }
