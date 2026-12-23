@@ -18,8 +18,6 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
 enum SublexTheme {
     static let background = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? .black : .white })
     static let foreground = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? .white : .black })
-    static let secondary = Color(uiColor: .secondaryLabel)
-
     static let margin: CGFloat = 24
 
     static func word(_ size: CGFloat) -> Font {

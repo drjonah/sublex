@@ -9,7 +9,7 @@ struct WordDetailView: View {
         ZStack {
             SublexTheme.background.ignoresSafeArea()
             ScrollView {
-                WordCard(word: word, compact: true)
+                WordCard(word: word, style: model.pronunciationStyle, compact: true)
                     .padding(SublexTheme.margin)
             }
         }
@@ -18,7 +18,7 @@ struct WordDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                ShareLink(item: word.shareText) {
+                ShareLink(item: word.shareText(model.pronunciationStyle)) {
                     Image(systemName: "square.and.arrow.up")
                 }
                 Button { showBookmark = true } label: {

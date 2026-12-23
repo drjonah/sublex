@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct SettingsView: View {
-    let model: AppModel
+    @Bindable var model: AppModel
     @ObservedObject var notifications: NotificationManager
     @Environment(\.openURL) private var openURL
     @State private var requesting = false
@@ -43,6 +43,10 @@ struct SettingsView: View {
             Section {
                 Picker("Theme", selection: Binding(get: { model.settings.appearance }, set: model.setAppearance)) {
                     ForEach(AppearanceMode.allCases) { Text($0.rawValue.capitalized).tag($0) }
+                }
+                Picker("Pronunciation", selection: $model.pronunciationStyle) {
+                    Text("Simple").tag(PronunciationStyle.simple)
+                    Text("IPA").tag(PronunciationStyle.ipa)
                 }
                 Toggle("Show definition on widget", isOn: Binding(
                     get: { model.settings.widgetDisplay == .wordAndDefinition },

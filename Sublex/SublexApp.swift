@@ -15,7 +15,8 @@ struct SublexApp: App {
             let isolated = AppModel(words: words, store: progress)
             if DemoSeed.isActive {
                 isolated.seedTwoWeeksOfDemoHistory()
-                isolated.setAppearance(ProcessInfo.processInfo.arguments.contains("-dark") ? .dark : .light)
+                isolated.setAppearance(DemoSeed.arguments.contains("-dark") ? .dark : .light)
+                if DemoSeed.arguments.contains("-ipa") { isolated.pronunciationStyle = .ipa }
             }
             _model = State(initialValue: isolated)
             return

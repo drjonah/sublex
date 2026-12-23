@@ -5,13 +5,20 @@ enum WordFeed {
         let words = try JSONDecoder().decode([Word].self, from: data)
         var ids = Set<String>()
         for word in words {
-            guard ids.insert(word.id).inserted, !word.id.isEmpty, !word.word.isEmpty,
-                  !word.definition.isEmpty, !word.links.isEmpty,
-                  word.links.allSatisfy({ $0.url.scheme == "https" && $0.url.host != nil }) else {
+            let fields = [word.id, word.word, word.phonetic, word.partOfSpeech, word.definition, word.example]
+            guard ids.insert(word.id).inserted, fields.allSatisfy(hasText),
+                  word.respelling.map(hasText) ?? true,
+                  !word.links.isEmpty, word.links.allSatisfy({
+                      hasText($0.title) && $0.url.scheme == "https" && $0.url.host?.isEmpty == false
+                  }) else {
                 throw CocoaError(.fileReadCorruptFile)
             }
         }
         return words
+    }
+
+    private static func hasText(_ value: String) -> Bool {
+        !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     static func merging(_ base: [Word], with additions: [Word]) -> [Word] {

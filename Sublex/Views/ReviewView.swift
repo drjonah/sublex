@@ -75,7 +75,7 @@ struct ReviewView: View {
                     .font(SublexTheme.word(wordSize))
                     .minimumScaleFactor(0.5)
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-                PhoneticLine(word: word)
+                PhoneticLine(word: word, style: model.pronunciationStyle)
                 if session.revealed {
                     Divider().frame(maxWidth: 48).padding(.vertical, 4)
                     Text(word.definition).font(.title3)

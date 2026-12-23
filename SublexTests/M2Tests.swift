@@ -1,7 +1,71 @@
+import SwiftUI
 import XCTest
 @testable import Sublex
 
 final class WordFeedM2Tests: XCTestCase {
+    func testPronunciationGuidesMarkMatchingSyllablesAndStress() throws {
+        let words = WordFeed.bundled(in: Bundle(for: AppModel.self))
+        XCTAssertFalse(words.isEmpty)
+        for word in words {
+            let guide = try XCTUnwrap(word.respelling, word.id)
+            XCTAssertNotNil(guide.range(of: #"^[a-zA-Z]+([ -][a-zA-Z]+)*$"#, options: .regularExpression), word.id)
+            XCTAssertTrue(word.phonetic.hasPrefix("/") && word.phonetic.hasSuffix("/"), word.id)
+            let ipa = word.phonetic.dropFirst().dropLast().split(separator: " ")
+            let parts = guide.split(separator: " ")
+            XCTAssertEqual(ipa.count, parts.count, word.id)
+            for (reading, part) in zip(ipa, parts) {
+                let syllables = part.split(separator: "-")
+                let sounds = reading.split { ".ˌˈ".contains($0) }
+                XCTAssertEqual(syllables.count, sounds.count, word.id)
+                if syllables.count > 1 {
+                    let stress = try XCTUnwrap(reading.firstIndex(of: "ˈ"), word.id)
+                    let index = reading[..<stress].split { ".ˌ".contains($0) }.count
+                    let capitals = syllables.indices.filter { syllables[$0].uppercased() == syllables[$0] }
+                    XCTAssertEqual(capitals, [index], word.id)
+                }
+            }
+        }
+    }
+
+    func testPronunciationAndShareTextUseSelectedStyle() throws {
+        let words = WordFeed.bundled(in: Bundle(for: AppModel.self))
+        let word = try XCTUnwrap(words.first { $0.word == "juxtapose" })
+        XCTAssertEqual(word.pronunciation(.simple), "juk-stuh-POHZ")
+        XCTAssertEqual(word.pronunciation(.ipa), "/ˌdʒʌk.stəˈpoʊz/")
+        XCTAssertTrue(word.shareText(.simple).contains("juk-stuh-POHZ"))
+        XCTAssertTrue(word.shareText(.ipa).contains(word.phonetic))
+        XCTAssertEqual(words.first { $0.word == "ingenious" }?.respelling, "in-JEE-nee-uhs")
+        XCTAssertEqual(words.first { $0.word == "silhouette" }?.respelling, "sil-uh-WET")
+    }
+
+    @MainActor
+    func testPronunciationFitsNarrowCardsAtAccessibilitySizes() throws {
+        let words = WordFeed.bundled(in: Bundle(for: AppModel.self))
+        let width: CGFloat = 228
+        for style in [PronunciationStyle.simple, .ipa] {
+            let longest = try XCTUnwrap(words.max { $0.pronunciation(style).count < $1.pronunciation(style).count })
+            let line = PhoneticLine(word: longest, style: style)
+                .multilineTextAlignment(.center)
+                .dynamicTypeSize(.accessibility3)
+            let host = UIHostingController(rootView: line)
+            let size = host.sizeThatFits(in: CGSize(width: width, height: 2_000))
+            XCTAssertLessThanOrEqual(size.width, width)
+            XCTAssertGreaterThan(size.height, 80, "Expected a wrapped guide and a separate label")
+        }
+    }
+
+    func testLegacyFeedFallsBackToIPAButBlankGuidesAreRejected() throws {
+        let current = try XCTUnwrap(WordFeed.bundled(in: Bundle(for: AppModel.self)).first)
+        var old = current
+        old.respelling = nil
+        let cached = try WordFeed.decode(JSONEncoder().encode([old]))
+        XCTAssertEqual(cached.first?.pronunciation(.simple), current.phonetic)
+        XCTAssertEqual(WordFeed.merging([current], with: cached), [current])
+        old.respelling = "  "
+        let invalid = try JSONEncoder().encode([old])
+        XCTAssertThrowsError(try WordFeed.decode(invalid))
+    }
+
     func testExpandedFeedDecodesWithValidFields() throws {
         let url = Bundle(for: AppModel.self).url(forResource: "words", withExtension: "json")
         let data = try Data(contentsOf: XCTUnwrap(url))
@@ -92,13 +156,13 @@ final class ListsCRUDTests: XCTestCase {
     }
 
     @MainActor
-    func testListsPersistenceRoundTrip() {
+    func testListsPersistenceRoundTrip() throws {
         let store = tempStore()
         let model = makeModel(store: store)
         let list = model.createList(named: "Jonah's Favorites")!
         model.addWord("laconic", to: list.id)
 
-        let reloaded = store.load()
+        let reloaded = try XCTUnwrap(store.read())
         XCTAssertEqual(reloaded.lists.count, 1)
         XCTAssertEqual(reloaded.lists[0].name, "Jonah's Favorites")
         XCTAssertEqual(reloaded.lists[0].wordIDs, ["laconic"])
@@ -231,6 +295,8 @@ final class SettingsAndMixTests: XCTestCase {
         let settingsStore = SettingsStore(defaults: defaults)
         let model = AppModel(words: mixedWords(), store: ProgressStore(fileURL: progressURL),
                              listsStore: ListsStore(fileURL: listsURL), settingsStore: settingsStore)
+        XCTAssertEqual(model.pronunciationStyle, .simple)
+        model.pronunciationStyle = .ipa
         model.setAppearance(.light)
         model.setNudgeIntensity(.gentle)
         model.setWidgetDisplay(.wordOnly)
@@ -239,6 +305,7 @@ final class SettingsAndMixTests: XCTestCase {
         let model2 = AppModel(words: mixedWords(), store: ProgressStore(fileURL: progressURL),
                               listsStore: ListsStore(fileURL: listsURL), settingsStore: settingsStore)
         XCTAssertEqual(model2.settings.appearance, .light)
+        XCTAssertEqual(model2.pronunciationStyle, .ipa)
         XCTAssertEqual(model2.settings.nudgeIntensity, .gentle)
         XCTAssertEqual(model2.settings.widgetDisplay, .wordOnly)
         XCTAssertEqual(model2.settings.wordMix, .vocab)

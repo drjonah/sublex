@@ -39,6 +39,7 @@ enum NudgeIntensity: String, Codable, CaseIterable, Identifiable {
 /// Persisted local preferences.
 struct AppSettings: Codable, Equatable {
     var appearance: AppearanceMode = .system
+    var pronunciationStyle: PronunciationStyle?
     var dropHour: Int = 7
     var dropMinute: Int = 0
     var wordMix: WordMix = .both

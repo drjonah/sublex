@@ -198,6 +198,11 @@ final class AppModel {
 
     // MARK: Settings
 
+    var pronunciationStyle: PronunciationStyle {
+        get { settings.pronunciationStyle ?? .simple }
+        set { updateSettings { $0.pronunciationStyle = newValue } }
+    }
+
     func updateSettings(_ change: (inout AppSettings) -> Void) {
         var next = settings
         change(&next)

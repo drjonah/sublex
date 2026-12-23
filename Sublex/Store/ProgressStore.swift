@@ -38,5 +38,4 @@ typealias ProgressStore = JSONStore<QueueState>
 
 extension JSONStore where Value == QueueState {
     static var `default`: Self { .applicationFile("progress.json") }
-    func load() -> QueueState? { try? read() }
 }

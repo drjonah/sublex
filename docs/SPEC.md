@@ -8,6 +8,8 @@ Show the word, phonetic spelling, part of speech or culture label, definition, e
 
 The flame opens the current and best streaks. A full missed day resets the current streak at the next scheduled drop. Missed words remain available for later rotation.
 
+Today, Archive details, flashcards and share text use the same US English pronunciation preference. Simple spelling is the default. Capitals mark primary stress and hyphens separate syllables. Settings also offers IPA. Older feed entries without simple spelling fall back to IPA.
+
 ## Archive
 
 Search list names or search words and definitions within a list. Lists support sorting, renaming and deletion. Sharing is available on individual words. Show recent history first, with a discreet Missed label for unlearned entries. Learning a previously missed word replaces the missed entry. Search by word, definition, part of speech or date. Filter by category, part of speech, date range or missed status.

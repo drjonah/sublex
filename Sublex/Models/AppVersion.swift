@@ -2,9 +2,11 @@ import Foundation
 
 enum AppVersion {
     static func label(version: String?, build: String?) -> String {
-        let resolvedVersion = (version?.isEmpty == false) ? version! : "0"
-        let resolvedBuild = (build?.isEmpty == false) ? build! : "0"
-        return "Sublex \(resolvedVersion) (\(resolvedBuild))"
+        func component(_ value: String?) -> String {
+            guard let value, !value.isEmpty else { return "0" }
+            return value
+        }
+        return "Sublex \(component(version)) (\(component(build)))"
     }
 
     static func label(bundle: Bundle = .main) -> String {

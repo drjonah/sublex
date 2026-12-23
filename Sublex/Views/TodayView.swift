@@ -13,7 +13,7 @@ struct TodayView: View {
                     header
                     Spacer(minLength: 0)
                     if let word = model.today {
-                        WordCard(word: word)
+                        WordCard(word: word, style: model.pronunciationStyle)
                             .id(word.id)
                             .transition(.opacity)
                     } else {
@@ -43,7 +43,7 @@ struct TodayView: View {
                 .font(.footnote.weight(.medium)).tracking(0.8)
             Spacer()
             if let word = model.today {
-                ShareLink(item: word.shareText) {
+                ShareLink(item: word.shareText(model.pronunciationStyle)) {
                     Image(systemName: "square.and.arrow.up").frame(width: 44, height: 44)
                 }
                 .accessibilityLabel("Share word")
@@ -101,6 +101,7 @@ struct TodayView: View {
 
 struct WordCard: View {
     let word: Word
+    let style: PronunciationStyle
     var compact = false
     @ScaledMetric(relativeTo: .largeTitle) private var wordSize = 68.0
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -112,7 +113,7 @@ struct WordCard: View {
                 .minimumScaleFactor(0.55)
                 .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                 .fixedSize(horizontal: false, vertical: true)
-            PhoneticLine(word: word)
+            PhoneticLine(word: word, style: style)
             Text(word.definition).font(compact ? .title3 : .title2)
             Text(word.example)
                 .font(.system(compact ? .body : .title3, design: .serif).italic())
@@ -141,9 +142,33 @@ struct WordCard: View {
 
 struct PhoneticLine: View {
     let word: Word
+    let style: PronunciationStyle
+    @Environment(\.multilineTextAlignment) private var alignment
+
     var body: some View {
-        Text("\(word.phonetic)  ·  \(Text(word.tag).italic(!word.isCulture))")
-            .font(.body)
-            .foregroundStyle(.secondary)
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                pronunciation
+                Text("·").foregroundStyle(.secondary).accessibilityHidden(true)
+                tag
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: alignment == .center ? .center : .leading, spacing: 5) {
+                pronunciation
+                tag
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var pronunciation: some View {
+        Text(verbatim: word.pronunciation(style))
+            .font(.title3.weight(.medium))
+            .foregroundStyle(.primary)
+            .accessibilityLabel("Pronunciation, \(word.pronunciation(style))")
+    }
+
+    private var tag: some View {
+        Text(word.tag).italic(!word.isCulture).font(.body).foregroundStyle(.secondary)
     }
 }
