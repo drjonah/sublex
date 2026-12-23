@@ -1,0 +1,106 @@
+import SwiftUI
+
+struct SettingsView: View {
+    @Bindable var model: AppModel
+    @ObservedObject var notifications: NotificationManager
+    @Environment(\.openURL) private var openURL
+    @State private var requesting = false
+
+    private var remindersOn: Bool {
+        notifications.isAuthorized && model.settings.remindersEnabled != false
+    }
+
+    var body: some View {
+        Form {
+            Section("Daily word") {
+                DatePicker("Daily time", selection: Binding(get: { model.settings.dropTimeDate },
+                                                           set: model.setDropTime), displayedComponents: .hourAndMinute)
+                Picker("Word mix", selection: Binding(get: { model.settings.wordMix }, set: model.setWordMix)) {
+                    ForEach(WordMix.allCases) { Text($0.title).tag($0) }
+                }
+            }
+            Section("Reminders") {
+                if notifications.authorizationStatus == .denied {
+                    Button("Allow notifications in Settings") {
+                        if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+                    }
+                } else {
+                    Toggle("Notifications", isOn: Binding(get: { remindersOn }, set: toggleNotifications))
+                        .disabled(requesting)
+                }
+                if remindersOn {
+                    Picker("Frequency", selection: Binding(get: { model.settings.nudgeIntensity },
+                                                           set: model.setNudgeIntensity)) {
+                        ForEach(NudgeIntensity.allCases) { Text($0.title).tag($0) }
+                    }
+                    NavigationLink {
+                        QuietHoursView(model: model)
+                    } label: {
+                        LabeledContent("Quiet hours", value: quietLabel)
+                    }
+                }
+            }
+            Section {
+                Picker("Theme", selection: Binding(get: { model.settings.appearance }, set: model.setAppearance)) {
+                    ForEach(AppearanceMode.allCases) { Text($0.rawValue.capitalized).tag($0) }
+                }
+                Picker("Pronunciation", selection: $model.pronunciationStyle) {
+                    Text("Simple").tag(PronunciationStyle.simple)
+                    Text("IPA").tag(PronunciationStyle.ipa)
+                }
+                Toggle("Show definition on widget", isOn: Binding(
+                    get: { model.settings.widgetDisplay == .wordAndDefinition },
+                    set: { model.setWidgetDisplay($0 ? .wordAndDefinition : .wordOnly) }
+                ))
+            } header: {
+                Text("Appearance")
+            } footer: {
+                Text(AppVersion.label()).frame(maxWidth: .infinity).padding(.top, 20)
+            }
+        }
+        .navigationTitle("Settings")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .tabBar)
+        .task { await notifications.refreshStatus() }
+    }
+
+    private var quietLabel: String {
+        let start = model.settings.quietStartDate
+        let end = model.settings.quietEndDate
+        if start == end { return "Off" }
+        return "\(start.formatted(date: .omitted, time: .shortened)) – \(end.formatted(date: .omitted, time: .shortened))"
+    }
+
+    private func toggleNotifications(_ enabled: Bool) {
+        if enabled && !notifications.isAuthorized {
+            requesting = true
+            Task {
+                await notifications.requestAuthorization()
+                requesting = false
+                if notifications.isAuthorized { model.updateSettings { $0.remindersEnabled = true } }
+            }
+        } else {
+            model.updateSettings { $0.remindersEnabled = enabled }
+        }
+    }
+}
+
+private struct QuietHoursView: View {
+    let model: AppModel
+    var body: some View {
+        Form {
+            Section {
+                DatePicker("From", selection: Binding(get: { model.settings.quietStartDate },
+                    set: { model.setQuietHours(start: $0, end: model.settings.quietEndDate) }),
+                    displayedComponents: .hourAndMinute)
+                DatePicker("Until", selection: Binding(get: { model.settings.quietEndDate },
+                    set: { model.setQuietHours(start: model.settings.quietStartDate, end: $0) }),
+                    displayedComponents: .hourAndMinute)
+            } footer: {
+                Text("Reminders are silent during these hours. Set both times to the same value to turn quiet hours off.")
+            }
+        }
+        .navigationTitle("Quiet hours")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}

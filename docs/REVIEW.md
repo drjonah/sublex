@@ -1,0 +1,37 @@
+# Running Sublex 1.1
+
+Open `Sublex.xcodeproj` in Xcode 26 or later. For an iPhone, select your signing team for both Sublex and SublexWidgetExtension. Verify both targets have access to the App Group `group.com.drjonah.sublex`. A simulator build without a shared container cannot verify cross-process widget data.
+
+## Local checks
+
+Choose an installed simulator from `xcrun simctl list devices available`. For example, on a Mac with an iPhone 17 simulator run
+
+```sh
+xcodebuild -project Sublex.xcodeproj -scheme Sublex -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGNING_ALLOWED=NO test
+```
+
+The normal scheme starts on Today. For isolated Debug previews enable one of `-screenshotToday`, `-screenshotArchive`, `-screenshotArchiveSearch`, `-screenshotSettings` or `-screenshotReview`. Add `-dark` for dark appearance, `-ipa` for IPA or `-revealed` to show the back of a flashcard. The fixtures use temporary files and separate defaults, with feed sync, widget publication to the shared container and reminder scheduling disconnected. Remove the flags to return to regular data.
+
+## Device walkthrough
+
+1. Verify a first launch works offline without a permission prompt. Change the word mix, confirm Today stays the same, then mark it learned. Reopen to confirm it stayed learned.
+2. Tap the flame for both streaks. Leave a word unlearned through a daily change. Check History for a missed entry and confirm the streak reset. Check the learned-only flashcard selection.
+3. In Archive, search by month, part of speech, definition and word. Try the Missed filter. Open a word, save it in two lists, remove it from one and verify the bookmark stays filled. Search for a word and a fragment of its definition within a list. Verify clearing the search restores all entries. Check list deletion.
+4. Tap the stacked cards. Try a short drag and confirm the card returns. Swipe right past halfway without revealing. Tap the next card to reveal, then swipe left past halfway for Again. Verify the rating actions with VoiceOver. A missed card returns once. Verify completion and close.
+5. In Settings, turn on Notifications. With the daily time a few minutes ahead and outside quiet hours, lock the phone. Compare the alert with Today and both widgets. Learn the word and confirm later alerts for that day stop. Deny permission and check the link to system settings.
+6. Check Home Screen small and medium and Lock Screen inline and rectangular. Toggle definition visibility. Open a widget while Archive is active and confirm Today appears.
+7. Repeat navigation in both themes with larger text and Reduce Motion. Check on a smaller screen that the actions remain reachable by scrolling.
+8. In Archive → Settings → Pronunciation, switch between Simple and IPA. Compare Today, Archive details, flashcards and shared text. Relaunch and check that the choice persists. At large text sizes the pronunciation should wrap without losing the part of speech.
+
+## Extending the catalog
+
+Append an entry to `data/words.json` with a stable unique ID, word, phonetic spelling, part of speech, category, definition, example and at least one named HTTPS link. Categories are `vocab` and `culture`. Set the part of speech to `CULTURE` for the latter. Run the tests after editing. Installed copies can retrieve additions after they reach the configured main-branch feed.
+
+Give each entry two readings for the same US pronunciation. Check the intended sense and part of speech against [CMUdict](https://github.com/cmusphinx/cmudict) or the [Cambridge US pronunciation guide](https://dictionary.cambridge.org/pronunciation/english/). Some words have several accepted pronunciations.
+
+- `phonetic` uses broad IPA between slashes, as in `/ləˈkɑ.nɪk/`. Separate syllables with a dot or a stress mark. Use `ˈ` before the primary stress and `ˌ` before secondary stress.
+- `respelling` uses plain letters, hyphens between syllables and spaces between words, as in `luh-KAH-nik`. Capitalize the stressed syllable. Use `uh` for the weak vowel in *about*, `ih` as in *sit*, `ee` as in *see* and `ah` as in *father*.
+
+The bundle takes precedence over cached additions. Ship a new app build to correct a bundled word and keep its ID unchanged so existing progress and lists still resolve.
+
+When changing target configuration, keep `project.yml` and the checked-in Xcode project in sync. XcodeGen can regenerate the project with `xcodegen generate`.

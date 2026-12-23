@@ -1,0 +1,174 @@
+import SwiftUI
+
+struct TodayView: View {
+    let model: AppModel
+    @State private var showStreak = false
+    @State private var showBookmark = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    header
+                    Spacer(minLength: 0)
+                    if let word = model.today {
+                        WordCard(word: word, style: model.pronunciationStyle)
+                            .id(word.id)
+                            .transition(.opacity)
+                    } else {
+                        ContentUnavailableView("You’re all caught up", systemImage: "checkmark",
+                                               description: Text("Explore your learned words in Archive."))
+                    }
+                    Spacer(minLength: 0)
+                    learnButton
+                }
+                .padding(.horizontal, SublexTheme.margin)
+                .padding(.vertical, 10)
+                .frame(minHeight: geometry.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .background(SublexTheme.background)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: model.today?.id)
+        .sensoryFeedback(.success, trigger: model.isLearned) { !$0 && $1 }
+        .sheet(isPresented: $showBookmark) {
+            if let word = model.today { BookmarkSheet(model: model, wordID: word.id) }
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 4) {
+            Text(model.date.formatted(.dateTime.month(.abbreviated).day()).uppercased())
+                .font(.footnote.weight(.medium)).tracking(0.8)
+            Spacer()
+            if let word = model.today {
+                ShareLink(item: word.shareText(model.pronunciationStyle)) {
+                    Image(systemName: "square.and.arrow.up").frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Share word")
+                Button { showBookmark = true } label: {
+                    Image(systemName: model.isSaved(word.id) ? "bookmark.fill" : "bookmark")
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Save to list")
+            }
+            Button { showStreak = true } label: {
+                Label("\(model.streak)", systemImage: "flame")
+                    .frame(minWidth: 44, minHeight: 44)
+            }
+            .accessibilityLabel("Learning streak, \(model.streak) days")
+            .accessibilityHint("Show best streak")
+            .popover(isPresented: $showStreak) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Learning streak").font(.headline)
+                    LabeledContent("Current", value: days(model.streak))
+                    LabeledContent("Best", value: days(model.bestStreak))
+                }
+                .foregroundStyle(.primary)
+                .monospacedDigit()
+                .frame(minWidth: 190)
+                .padding(22)
+                .presentationCompactAdaptation(.popover)
+            }
+        }
+        .foregroundStyle(.secondary)
+        .buttonStyle(.plain)
+    }
+
+    private func days(_ count: Int) -> String {
+        "\(count) day\(count == 1 ? "" : "s")"
+    }
+
+    @ViewBuilder private var learnButton: some View {
+        if model.today != nil {
+            Button { model.learn() } label: {
+                Group {
+                    if model.isLearned { Label("Learned", systemImage: "checkmark") }
+                    else { Text("Mark as learned") }
+                }
+                .font(.headline)
+                .foregroundStyle(SublexTheme.background)
+                .frame(maxWidth: .infinity, minHeight: 28)
+            }
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.roundedRectangle(radius: 18))
+            .controlSize(.large)
+            .disabled(model.isLearned)
+        }
+    }
+}
+
+struct WordCard: View {
+    let word: Word
+    let style: PronunciationStyle
+    var compact = false
+    @ScaledMetric(relativeTo: .largeTitle) private var wordSize = 68.0
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text(word.word)
+                .font(SublexTheme.word(compact ? wordSize * 0.72 : wordSize))
+                .minimumScaleFactor(0.55)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                .fixedSize(horizontal: false, vertical: true)
+            PhoneticLine(word: word, style: style)
+            Text(word.definition).font(compact ? .title3 : .title2)
+            Text(word.example)
+                .font(.system(compact ? .body : .title3, design: .serif).italic())
+                .foregroundStyle(.primary.opacity(0.8))
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 22) { sources }.fixedSize(horizontal: true, vertical: false)
+                VStack(alignment: .leading, spacing: 6) { sources }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var sources: some View {
+        ForEach(word.links, id: \.url) { link in
+            Link(destination: link.url) {
+                HStack(spacing: 5) {
+                    Text(link.title)
+                    Image(systemName: "arrow.up.right").font(.caption)
+                }
+                .font(.subheadline).frame(minHeight: 44)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+struct PhoneticLine: View {
+    let word: Word
+    let style: PronunciationStyle
+    @Environment(\.multilineTextAlignment) private var alignment
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                pronunciation
+                Text("·").foregroundStyle(.secondary).accessibilityHidden(true)
+                tag
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: alignment == .center ? .center : .leading, spacing: 5) {
+                pronunciation
+                tag
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var pronunciation: some View {
+        Text(verbatim: word.pronunciation(style))
+            .font(.title3.weight(.medium))
+            .foregroundStyle(.primary)
+            .accessibilityLabel("Pronunciation, \(word.pronunciation(style))")
+    }
+
+    private var tag: some View {
+        Text(word.tag).italic(!word.isCulture).font(.body).foregroundStyle(.secondary)
+    }
+}
