@@ -126,7 +126,9 @@ struct QueueEngine {
 
     func learn(_ state: inout QueueState, now: Date) {
         guard let id = state.currentID, state.learned[id] == nil else { return }
-        let today = dropDay(for: now)
+        // Moving the drop later can put the clock before today's new cutoff.
+        // Credit the day that actually supplied this word.
+        let today = state.currentDropDay ?? dropDay(for: now)
         restoreBestIfNeeded(&state)
         state.missed?.removeValue(forKey: id)
         state.learned[id] = now

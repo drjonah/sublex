@@ -70,6 +70,30 @@ final class QueueEngineTests: XCTestCase {
         XCTAssertEqual(s.streak, 1)
     }
 
+    @MainActor
+    func testMovingDropLaterKeepsStreakOnAssignedDay() {
+        var now = date(20, 9)
+        let store = ProgressStore(fileURL: URL.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let model = AppModel(words: words(), store: store, engine: engine, clock: { now })
+        model.learn()
+        now = date(21, 9)
+        model.refresh()
+        let assigned = model.today
+        model.updateSettings { $0.dropHour = 10 }
+        model.learn()
+        XCTAssertEqual(model.state.lastLearnedDropDay, date(21, 0))
+        XCTAssertEqual(model.streak, 2)
+
+        now = date(21, 10)
+        model.refresh()
+        XCTAssertEqual(model.today, assigned)
+        XCTAssertTrue(model.isLearned)
+        now = date(22, 10)
+        model.refresh()
+        model.learn()
+        XCTAssertEqual(model.streak, 3)
+    }
+
     func testRolloverBeforeDropTimeKeepsWord() {
         var s = engine.seeded(words: words(), now: date(20))
         engine.rollover(&s, now: date(21, 6))
