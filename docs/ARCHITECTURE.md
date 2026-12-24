@@ -4,9 +4,9 @@ The SwiftUI app uses Observation for the main model. A native TabView owns Today
 
 ## Daily schedule
 
-QueueEngine uses the configured local clock time to find a day boundary. It interleaves categories in proportion to available entries while preserving the relative order within each category. Queue order persists across launches. A category change affects future draws and leaves the assigned word in place.
+QueueEngine uses the configured local drop time and Gregorian date. A feed date pin wins. Otherwise, days since 1970-01-01 index the original 365 entries in file order. Preferences and personal history never shift the schedule.
 
-A learned word leaves rotation. Legacy skipped IDs remain excluded for compatibility. At each missed boundary the unlearned word gets a dated missed entry and moves to the back. A later miss updates that date. Learning clears the missed entry. HistoryBank indexes the union by ID, while flashcard selection only uses learned IDs that resolve in the catalog.
+A recurring word needs fresh daily credit while its original learning date stays in Archive. An unlearned word gets a dated missed entry until learned. HistoryBank indexes the union by ID, while flashcard selection only uses learned IDs that resolve in the catalog.
 
 The engine simulates every elapsed drop, so the word after a multi-day absence matches the widget forecast. The current streak resets after a missed day. Older progress files can omit the missed dates and best streak. On first load the app estimates the historical best using saved learning dates and the current daily time, preserving the recorded streak if it is longer.
 

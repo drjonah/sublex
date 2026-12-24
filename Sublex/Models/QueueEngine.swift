@@ -5,18 +5,26 @@ struct QueueEngine {
     var calendar: Calendar = .current
     /// Seconds after midnight at which a new word drops.
     var dropTime: TimeInterval = 7 * 3600
-    /// Filters which unseen words may become today's word.
-    var mix: WordMix = .both
-    /// Category lookup used by `mix`. Empty catalog means every id is eligible.
-    var catalog: [String: WordCategory] = [:]
+    // The first release shipped 365 entries. Appending new, dated entries
+    // must never shift the rotation on devices with an older catalog.
+    private static let rotationSize = 365
+    var order: [String] = []
+    var pins: [String: String] = [:]
 
     mutating func register(_ words: [Word]) {
-        for word in words { catalog[word.id] = word.category }
+        order = words.map(\.id)
+        pins = [:]
+        for word in words {
+            if let date = word.date { pins[date] = word.id }
+        }
     }
 
-    func matches(_ id: String) -> Bool {
-        guard let category = catalog[id] else { return catalog.isEmpty }
-        return mix.allows(category)
+    // A device can use a non-Gregorian calendar. Feed dates always use the
+    // Gregorian civil date in the device's time zone.
+    private var civilCalendar: Calendar {
+        var result = Calendar(identifier: .gregorian)
+        result.timeZone = calendar.timeZone
+        return result
     }
 
     func dropDay(for date: Date) -> Date {
@@ -35,43 +43,72 @@ struct QueueEngine {
                                     minute: Int(dropTime) / 60 % 60, calendar: calendar)
     }
 
-    // Preserve editorial order within each category and spread the minority
-    // category throughout the queue. The result itself is persisted.
-    private func balanced(_ ids: [String]) -> [String] {
-        let culture = ids.filter { catalog[$0] == .culture }
-        guard !culture.isEmpty, culture.count < ids.count else { return ids }
-        let vocab = ids.filter { catalog[$0] != .culture }
-        var used = 0
-        return ids.indices.map { index in
-            let target = ((index + 1) * culture.count + (ids.count - 1) / 2) / ids.count
-            if target > used {
-                defer { used += 1 }
-                return culture[used]
-            }
-            return vocab[index - used]
+    /// Local calendar `YYYY-MM-DD` for a drop day. Independent of clock time.
+    func calendarDateString(for day: Date) -> String {
+        let parts = civilCalendar.dateComponents([.year, .month, .day], from: day)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+
+    func sharedWordID(on day: Date, excluding: Set<String> = []) -> String? {
+        if let pinned = pins[calendarDateString(for: day)], !excluding.contains(pinned) {
+            return pinned
         }
+        let count = min(order.count, Self.rotationSize)
+        guard count > 0 else { return nil }
+        let civil = civilCalendar
+        let epoch = civil.date(from: DateComponents(year: 1970, month: 1, day: 1))!
+        let days = civil.dateComponents([.day], from: epoch, to: civil.startOfDay(for: day)).day ?? 0
+        let start = (days % count + count) % count
+        for offset in 0..<count {
+            let id = order[(start + offset) % count]
+            if !excluding.contains(id) { return id }
+        }
+        return nil
+    }
+
+    static func isCalendarDate(_ value: String) -> Bool {
+        let parts = value.split(separator: "-", omittingEmptySubsequences: false)
+        guard parts.count == 3, parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
+              let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2]),
+              (1...12).contains(month) else { return false }
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0)!
+        guard let date = utc.date(from: DateComponents(year: year, month: month, day: day)) else { return false }
+        let check = utc.dateComponents([.year, .month, .day], from: date)
+        return check.year == year && check.month == month && check.day == day
     }
 
     private func dayDiff(_ a: Date, _ b: Date) -> Int {
         calendar.dateComponents([.day], from: a, to: b).day ?? 0
     }
 
-    func seeded(words: [Word], now: Date) -> QueueState {
-        var state = QueueState(unseen: balanced(words.map(\.id)))
-        state.bestStreak = 0
-        state.currentDropDay = dropDay(for: now)
-        advance(&state)
+    private func refreshUnseen(_ state: inout QueueState) {
+        let current = state.currentID
+        state.unseen = order.filter { id in
+            id != current && state.learned[id] == nil && !state.skipped.contains(id)
+        }
+    }
+
+    private func assignShared(_ state: inout QueueState, on day: Date) {
+        let skipped = state.skipDropDay == day ? state.skippedToday ?? [] : []
+        state.currentID = sharedWordID(on: day, excluding: Set(skipped))
+        refreshUnseen(&state)
+    }
+
+    mutating func seeded(words: [Word], now: Date) -> QueueState {
+        let day = dropDay(for: now)
+        var state = QueueState(currentDropDay: day, bestStreak: 0)
+        appendNew(words, to: &state)
         return state
     }
 
-    func appendNew(_ words: [Word], to state: inout QueueState) {
-        var known = Set(state.unseen).union(state.learned.keys).union(state.skipped)
-        if let id = state.currentID { known.insert(id) }
-        let additions = words.filter { known.insert($0.id).inserted }
-        if !additions.isEmpty {
-            state.unseen = balanced(state.unseen + additions.map(\.id))
-        }
-        if state.currentID == nil { advance(&state) }
+    mutating func appendNew(_ words: [Word], to state: inout QueueState) {
+        register(words)
+        reconcile(&state)
+    }
+
+    func reconcile(_ state: inout QueueState) {
+        if let day = state.currentDropDay { assignShared(&state, on: day) }
     }
 
     private func restoreBestIfNeeded(_ state: inout QueueState) {
@@ -93,45 +130,52 @@ struct QueueEngine {
         let today = dropDay(for: now)
         guard let current = state.currentDropDay else {
             state.currentDropDay = today
-            if state.currentID == nil { advance(&state) }
+            if state.currentID == nil { assignShared(&state, on: today) }
             return
         }
         let elapsed = dayDiff(calendar.startOfDay(for: current), today)
         guard elapsed > 0 else { return }
         if !state.isCurrentLearned || elapsed > 1 { state.streak = 0 }
-        state.currentDropDay = today
-        // Project each missed day just as the widget does. Moving a miss to the
-        // back avoids cycling through the same few words during a long absence.
+        // Record missed dates without rebuilding the entire queue for each one.
         for offset in 0..<elapsed {
-            if let id = state.currentID, state.learned[id] == nil {
-                let day = calendar.date(byAdding: .day, value: offset, to: current) ?? current
+            guard let day = calendar.date(byAdding: .day, value: offset, to: current) else { continue }
+            let id = offset == 0 ? state.currentID : sharedWordID(on: day)
+            if let id, state.learned[id] == nil {
                 if state.missed == nil { state.missed = [:] }
                 state.missed?[id] = drop(on: day)
-                state.unseen.append(id)
             }
-            advance(&state)
-            if state.currentID == nil { break }
         }
+        state.skippedToday = nil
+        state.skipDropDay = nil
+        state.currentDropDay = today
+        assignShared(&state, on: today)
     }
 
-    /// A change of mix only affects future draws. Keep a valid daily word
-    /// through relaunch, even when it is outside the new mix.
-    func fillVacancy(_ state: inout QueueState) {
-        if let id = state.currentID {
-            guard !catalog.isEmpty, catalog[id] == nil else { return }
-            if state.learned[id] == nil { state.unseen.insert(id, at: 0) }
+    /// Skip replaces today with a deterministic fallback. Later dates keep the
+    /// shared calendar; tomorrow's rollover clears `skippedToday`.
+    func skip(_ state: inout QueueState, now: Date) {
+        guard let id = state.currentID, !state.isCurrentLearned else { return }
+        let today = state.currentDropDay ?? dropDay(for: now)
+        guard sharedWordID(on: today, excluding: Set((state.skippedToday ?? []) + [id])) != nil else { return }
+        if state.skipDropDay == today {
+            var skipped = state.skippedToday ?? []
+            if !skipped.contains(id) { skipped.append(id) }
+            state.skippedToday = skipped
+        } else {
+            state.skippedToday = [id]
+            state.skipDropDay = today
         }
-        advance(&state)
+        assignShared(&state, on: today)
     }
 
     func learn(_ state: inout QueueState, now: Date) {
-        guard let id = state.currentID, state.learned[id] == nil else { return }
+        guard let id = state.currentID, !state.isCurrentLearned else { return }
         // Moving the drop later can put the clock before today's new cutoff.
         // Credit the day that actually supplied this word.
         let today = state.currentDropDay ?? dropDay(for: now)
         restoreBestIfNeeded(&state)
         state.missed?.removeValue(forKey: id)
-        state.learned[id] = now
+        if state.learned[id] == nil { state.learned[id] = now }
         if let last = state.lastLearnedDropDay, dayDiff(last, today) == 1 {
             state.streak += 1
         } else if state.lastLearnedDropDay != today {
@@ -139,14 +183,7 @@ struct QueueEngine {
         }
         state.bestStreak = max(state.bestStreak ?? 0, state.streak)
         state.lastLearnedDropDay = today
-    }
-
-    private func advance(_ state: inout QueueState) {
-        guard let index = state.unseen.firstIndex(where: { matches($0) }) else {
-            state.currentID = nil
-            return
-        }
-        state.currentID = state.unseen.remove(at: index)
+        refreshUnseen(&state)
     }
 }
 

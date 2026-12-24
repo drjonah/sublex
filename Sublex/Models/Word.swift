@@ -25,6 +25,8 @@ struct Word: Codable, Identifiable, Equatable, Hashable {
     let links: [WordLink]
     // Older cached entries only have IPA.
     var respelling: String?
+    /// Optional pin (`YYYY-MM-DD`) so a curated word can occupy that local calendar date.
+    var date: String?
 
     var isCulture: Bool { category == .culture }
     var tag: String { isCulture ? "CULTURE" : partOfSpeech }

@@ -15,9 +15,6 @@ struct SettingsView: View {
             Section("Daily word") {
                 DatePicker("Daily time", selection: Binding(get: { model.settings.dropTimeDate },
                                                            set: model.setDropTime), displayedComponents: .hourAndMinute)
-                Picker("Word mix", selection: Binding(get: { model.settings.wordMix }, set: model.setWordMix)) {
-                    ForEach(WordMix.allCases) { Text($0.title).tag($0) }
-                }
             }
             Section("Reminders") {
                 if notifications.authorizationStatus == .denied {

@@ -200,13 +200,13 @@ final class HistorySearchTests: XCTestCase {
     }
 
     func testUnlearnedWordIsExcludedFromLearnedHistory() {
-        let engine = QueueEngine()
+        var engine = QueueEngine()
         let state = engine.seeded(words: Array(catalog.values), now: date(20))
         XCTAssertTrue(HistoryBank.entries(learned: state.learned, words: catalog).isEmpty)
     }
 }
 
-final class SettingsAndMixTests: XCTestCase {
+final class SettingsTests: XCTestCase {
     func mixedWords() -> [Word] {
         [
             Word(id: "v0", word: "v0", phonetic: "", partOfSpeech: "adj.", category: .vocab, definition: "d", example: "e", links: []),
@@ -227,7 +227,6 @@ final class SettingsAndMixTests: XCTestCase {
         settings.appearance = .dark
         settings.dropHour = 8
         settings.dropMinute = 30
-        settings.wordMix = .culture
         settings.nudgeIntensity = .relentless
         settings.quietStartHour = 21
         settings.quietEndHour = 6
@@ -237,51 +236,6 @@ final class SettingsAndMixTests: XCTestCase {
         let loaded = store.load()
         XCTAssertEqual(loaded, settings)
         XCTAssertEqual(defaults.string(forKey: AppearanceMode.storageKey), "dark")
-        defaults.removePersistentDomain(forName: suite)
-    }
-
-    func testWordMixFiltersQueue() {
-        var engine = QueueEngine()
-        engine.register(mixedWords())
-
-        let now = Date()
-        let next = engine.nextDrop(after: now)
-        engine.mix = .vocab
-        var vocabState = engine.seeded(words: mixedWords(), now: now)
-        XCTAssertEqual(vocabState.currentID, "v0")
-        engine.rollover(&vocabState, now: next)
-        XCTAssertEqual(vocabState.currentID, "v1")
-        engine.learn(&vocabState, now: next)
-        XCTAssertEqual(vocabState.currentID, "v1")
-
-        engine.mix = .culture
-        var cultureState = engine.seeded(words: mixedWords(), now: now)
-        XCTAssertEqual(cultureState.currentID, "c0")
-        engine.rollover(&cultureState, now: next)
-        XCTAssertEqual(cultureState.currentID, "c1")
-
-        engine.mix = .both
-        var bothState = engine.seeded(words: mixedWords(), now: now)
-        XCTAssertEqual(bothState.currentID, "v0")
-        engine.rollover(&bothState, now: next)
-        XCTAssertEqual(bothState.currentID, "c0")
-    }
-
-    @MainActor
-    func testMixChangePreservesTodayEvenAfterRelaunch() {
-        let progress = ProgressStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json"))
-        let lists = ListsStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json"))
-        let suite = "m2.mix.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defaults.removePersistentDomain(forName: suite)
-        let model = AppModel(words: mixedWords(), store: progress, listsStore: lists, settingsStore: SettingsStore(defaults: defaults))
-        XCTAssertEqual(model.today?.id, "v0")
-        model.setWordMix(.culture)
-        XCTAssertEqual(model.today?.id, "v0")
-        let reopened = AppModel(words: mixedWords(), store: progress, listsStore: lists,
-                                settingsStore: SettingsStore(defaults: defaults))
-        XCTAssertEqual(reopened.today?.id, "v0")
-        XCTAssertEqual(reopened.settings.wordMix, .culture)
         defaults.removePersistentDomain(forName: suite)
     }
 
@@ -300,7 +254,8 @@ final class SettingsAndMixTests: XCTestCase {
         model.setAppearance(.light)
         model.setNudgeIntensity(.gentle)
         model.setWidgetDisplay(.wordOnly)
-        model.setWordMix(.vocab)
+        let assigned = model.today?.id
+        XCTAssertEqual(model.today?.id, assigned)
 
         let model2 = AppModel(words: mixedWords(), store: ProgressStore(fileURL: progressURL),
                               listsStore: ListsStore(fileURL: listsURL), settingsStore: settingsStore)
@@ -308,8 +263,7 @@ final class SettingsAndMixTests: XCTestCase {
         XCTAssertEqual(model2.pronunciationStyle, .ipa)
         XCTAssertEqual(model2.settings.nudgeIntensity, .gentle)
         XCTAssertEqual(model2.settings.widgetDisplay, .wordOnly)
-        XCTAssertEqual(model2.settings.wordMix, .vocab)
-        XCTAssertEqual(model2.today?.category, .vocab)
+        XCTAssertEqual(model2.today?.id, assigned)
         defaults.removePersistentDomain(forName: suite)
     }
 }

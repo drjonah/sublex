@@ -1,29 +1,5 @@
 import Foundation
 
-enum WordMix: String, Codable, CaseIterable, Identifiable {
-    case both
-    case vocab
-    case culture
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .both: return "Vocab + Culture"
-        case .vocab: return "Vocab only"
-        case .culture: return "Culture only"
-        }
-    }
-
-    func allows(_ category: WordCategory) -> Bool {
-        switch self {
-        case .both: return true
-        case .vocab: return category == .vocab
-        case .culture: return category == .culture
-        }
-    }
-}
-
 enum NudgeIntensity: String, Codable, CaseIterable, Identifiable {
     case gentle, normal, relentless
     var id: String { rawValue }
@@ -42,7 +18,6 @@ struct AppSettings: Codable, Equatable {
     var pronunciationStyle: PronunciationStyle?
     var dropHour: Int = 7
     var dropMinute: Int = 0
-    var wordMix: WordMix = .both
     // Missing on upgrades. Preserve the existing system authorization in that case.
     var remindersEnabled: Bool?
     var nudgeIntensity: NudgeIntensity = .normal

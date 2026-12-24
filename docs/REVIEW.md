@@ -14,7 +14,7 @@ The normal scheme starts on Today. For isolated Debug previews enable one of `-s
 
 ## Device walkthrough
 
-1. Verify a first launch works offline without a permission prompt. Change the word mix, confirm Today stays the same, then mark it learned. Reopen to confirm it stayed learned.
+1. Verify a first launch works offline without a permission prompt. Compare Today on two devices after the same local drop, then mark it learned. Reopen to confirm it stayed learned.
 2. Tap the flame for both streaks. Leave a word unlearned through a daily change. Check History for a missed entry and confirm the streak reset. Check the learned-only flashcard selection.
 3. In Archive, search by month, part of speech, definition and word. Try the Missed filter. Open a word, save it in two lists, remove it from one and verify the bookmark stays filled. Search for a word and a fragment of its definition within a list. Verify clearing the search restores all entries. Check list deletion.
 4. Tap the stacked cards. Try a short drag and confirm the card returns. Swipe right past halfway without revealing. Tap the next card to reveal, then swipe left past halfway for Again. Verify the rating actions with VoiceOver. A missed card returns once. Verify completion and close.
@@ -25,7 +25,7 @@ The normal scheme starts on Today. For isolated Debug previews enable one of `-s
 
 ## Extending the catalog
 
-Append an entry to `data/words.json` with a stable unique ID, word, phonetic spelling, part of speech, category, definition, example and at least one named HTTPS link. Categories are `vocab` and `culture`. Set the part of speech to `CULTURE` for the latter. Run the tests after editing. Installed copies can retrieve additions after they reach the configured main-branch feed.
+Keep the first 365 IDs in order. Give each new entry a unique future `date` in YYYY-MM-DD format. Append an entry to `data/words.json` with a stable unique ID, word, phonetic spelling, part of speech, category, definition, example and at least one named HTTPS link. Categories are `vocab` and `culture`. Set the part of speech to `CULTURE` for the latter. Run the tests after editing. Installed copies can retrieve additions after they reach the configured main-branch feed.
 
 Give each entry two readings for the same US pronunciation. Check the intended sense and part of speech against [CMUdict](https://github.com/cmusphinx/cmudict) or the [Cambridge US pronunciation guide](https://dictionary.cambridge.org/pronunciation/english/). Some words have several accepted pronunciations.
 

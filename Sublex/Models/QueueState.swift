@@ -1,6 +1,6 @@
 import Foundation
 
-/// A daily word is either learned or returned to the queue at the next drop.
+/// Progress is local to the learner. The primary word is determined by the feed.
 struct QueueState: Codable, Equatable {
     var unseen: [String] = []
     var learned: [String: Date] = [:]
@@ -13,8 +13,12 @@ struct QueueState: Codable, Equatable {
     var bestStreak: Int?
     var streak: Int = 0
     var lastLearnedDropDay: Date?
+    /// IDs skipped on `skipDropDay`. Cleared when the shared calendar day rolls.
+    var skippedToday: [String]?
+    var skipDropDay: Date?
 
     var isCurrentLearned: Bool {
-        currentID.map { learned[$0] != nil } ?? false
+        // A word can recur in a later rotation. Only credit the assigned day.
+        currentID != nil && currentDropDay != nil && lastLearnedDropDay == currentDropDay
     }
 }
