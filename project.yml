@@ -26,6 +26,7 @@ targets:
         com.apple.security.application-groups: [group.com.drjonah.sublex]
         com.apple.developer.icloud-services: [CloudKit]
         com.apple.developer.icloud-container-identifiers: [iCloud.app.sublex.Sublex]
+        com.apple.developer.game-center: true
     dependencies:
       - target: SublexWidgetExtension
         embed: true

@@ -30,6 +30,7 @@
 		5651AC3EE77FF8C9867294B1 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5CB9843B6CDB006B1EEF25A /* AppModel.swift */; };
 		5C21ADAEC75A1D96DD66B9F8 /* Word.swift in Sources */ = {isa = PBXBuildFile; fileRef = B21E3F8FE28E70FE18EE983B /* Word.swift */; };
 		5C6F9F33B75DAA0390F421E5 /* CloudUserState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E8F6CB584EF19BB7EDF6FA4 /* CloudUserState.swift */; };
+		6098F7CD56456CB9293A7F8F /* GameCenterManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E093E060F398860705946AF /* GameCenterManager.swift */; };
 		61C9719F87FF66783FC35B01 /* AppVersion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 345D39402EE9CB93B7E64794 /* AppVersion.swift */; };
 		63A9324FBAB3D8CB838C68A5 /* CloudStateMerger.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD6389D084A26C66A701DDC7 /* CloudStateMerger.swift */; };
 		6782C8B870A4DC0A0C9E95A8 /* M2Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67F921306A5E78D796CB0BB7 /* M2Tests.swift */; };
@@ -58,6 +59,7 @@
 		B79AD9F1D9328CB116C48F74 /* words.json in Resources */ = {isa = PBXBuildFile; fileRef = 287C7DC9A73FBD6BE41B23D0 /* words.json */; };
 		BB9DC93DA68FCC3B1A7C16B1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 895A7F507C47B5A2F2D9DB88 /* Assets.xcassets */; };
 		C49C5F185963D958B504D753 /* CloudStateMergerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2E0F5C996E9A8EF8F9F0388 /* CloudStateMergerTests.swift */; };
+		C81949ACCEF3193797D11FC3 /* SublexAchievement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66FF64258C8D0138A9D6A448 /* SublexAchievement.swift */; };
 		CAF31BA73FDCEBC0B4C4E748 /* ReviewSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 129A8CB222C0D62768F56A19 /* ReviewSession.swift */; };
 		D0F7D144F7E433390AF07F2E /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21BB6316E325BADCF31D723D /* AppGroup.swift */; };
 		D9B6C9E4922561D7F3635376 /* QueueEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A71474FD3808392D9FF723A /* QueueEngine.swift */; };
@@ -65,6 +67,7 @@
 		E904A7D4D6E8658C45427976 /* SharedDailyWordTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25938590B1AE3A317A2287A6 /* SharedDailyWordTests.swift */; };
 		EC5E61596C22E8FD4096053A /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21BB6316E325BADCF31D723D /* AppGroup.swift */; };
 		F15D45549574D5DB6B970A2D /* SublexApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13D10C4468F915A7F3F3D52E /* SublexApp.swift */; };
+		F49E011B04F7238DFDAA9E96 /* GameCenterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 597FE7A86C2686DB979B4403 /* GameCenterTests.swift */; };
 		FDC586CAE3C0E6D7F8F007ED /* SublexWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BC2756FFE4C50773FA0D08B /* SublexWidgetBundle.swift */; };
 /* End PBXBuildFile section */
 
@@ -122,10 +125,13 @@
 		4D9EF09C803997FA0556802D /* QueueState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueueState.swift; sourceTree = "<group>"; };
 		584E88CE047D7B1B4B810FC7 /* SublexLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SublexLiveActivity.swift; sourceTree = "<group>"; };
 		58E73B45F1D078F6B9E84016 /* ProgressStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressStore.swift; sourceTree = "<group>"; };
+		597FE7A86C2686DB979B4403 /* GameCenterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameCenterTests.swift; sourceTree = "<group>"; };
 		62C9B8A8327688D92F0F6E9D /* WordFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordFeed.swift; sourceTree = "<group>"; };
 		6304D161952DBAAC82C6620A /* WidgetSnapshotStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshotStore.swift; sourceTree = "<group>"; };
+		66FF64258C8D0138A9D6A448 /* SublexAchievement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SublexAchievement.swift; sourceTree = "<group>"; };
 		67F921306A5E78D796CB0BB7 /* M2Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = M2Tests.swift; sourceTree = "<group>"; };
 		6A71474FD3808392D9FF723A /* QueueEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueueEngine.swift; sourceTree = "<group>"; };
+		6E093E060F398860705946AF /* GameCenterManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameCenterManager.swift; sourceTree = "<group>"; };
 		6FBE63E4A8D76B44D0415564 /* WidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshot.swift; sourceTree = "<group>"; };
 		765B616F9CCB05CE9F0D9FF5 /* SublexTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SublexTests.swift; sourceTree = "<group>"; };
 		76C741DE929ECD9CDC853BDB /* WordList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordList.swift; sourceTree = "<group>"; };
@@ -174,6 +180,7 @@
 			isa = PBXGroup;
 			children = (
 				A2E0F5C996E9A8EF8F9F0388 /* CloudStateMergerTests.swift */,
+				597FE7A86C2686DB979B4403 /* GameCenterTests.swift */,
 				F483237B6EC68030FB1C216B /* LiveActivityTests.swift */,
 				67F921306A5E78D796CB0BB7 /* M2Tests.swift */,
 				AD67A8E1C5F2E63722C5C194 /* M3Tests.swift */,
@@ -203,6 +210,7 @@
 				6A71474FD3808392D9FF723A /* QueueEngine.swift */,
 				4D9EF09C803997FA0556802D /* QueueState.swift */,
 				129A8CB222C0D62768F56A19 /* ReviewSession.swift */,
+				66FF64258C8D0138A9D6A448 /* SublexAchievement.swift */,
 				27ABA27D678BF8428D643BA9 /* SublexWordAttributes.swift */,
 				6FBE63E4A8D76B44D0415564 /* WidgetSnapshot.swift */,
 				B21E3F8FE28E70FE18EE983B /* Word.swift */,
@@ -234,6 +242,7 @@
 				FD6389D084A26C66A701DDC7 /* CloudStateMerger.swift */,
 				F8391121506FF8EC6352F2DB /* CloudSyncEngine.swift */,
 				8E8F6CB584EF19BB7EDF6FA4 /* CloudUserState.swift */,
+				6E093E060F398860705946AF /* GameCenterManager.swift */,
 				29772CFC7BA2845205A5EB8B /* LiveActivityManager.swift */,
 			);
 			path = Services;
@@ -466,6 +475,7 @@
 				5C6F9F33B75DAA0390F421E5 /* CloudUserState.swift in Sources */,
 				1E0C198B0DAA796444F125E9 /* DemoSeed.swift in Sources */,
 				78ED177BB3EDDEE88CA666CC /* FeedSync.swift in Sources */,
+				6098F7CD56456CB9293A7F8F /* GameCenterManager.swift in Sources */,
 				1B2A62A90A816CAC528EA69C /* HistoryBank.swift in Sources */,
 				3CC96BAE43BE67F35864EBC0 /* ListCatalog.swift in Sources */,
 				183DF70BAB6FE2AD5C6B0EEA /* ListDetailView.swift in Sources */,
@@ -482,6 +492,7 @@
 				2EBEF8C8FB714A71839E1581 /* RootView.swift in Sources */,
 				7878B8A326AB7206A2080CCF /* SettingsStore.swift in Sources */,
 				03D667DEE219ACAE60BC5671 /* SettingsView.swift in Sources */,
+				C81949ACCEF3193797D11FC3 /* SublexAchievement.swift in Sources */,
 				F15D45549574D5DB6B970A2D /* SublexApp.swift in Sources */,
 				43B28068D0EFF819495FABF0 /* SublexWordAttributes.swift in Sources */,
 				0391DAFFA19E1F8BFB42A208 /* Theme.swift in Sources */,
@@ -500,6 +511,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C49C5F185963D958B504D753 /* CloudStateMergerTests.swift in Sources */,
+				F49E011B04F7238DFDAA9E96 /* GameCenterTests.swift in Sources */,
 				9C503FCBBCFD429CDFCBDF5E /* LiveActivityTests.swift in Sources */,
 				6782C8B870A4DC0A0C9E95A8 /* M2Tests.swift in Sources */,
 				A1894E4678CD0328D0C63EF3 /* M3Tests.swift in Sources */,
