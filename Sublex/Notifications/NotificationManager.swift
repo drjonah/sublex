@@ -34,7 +34,7 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
 
     // Serialize updates, including any add already in flight. A superseded plan
     // cannot reintroduce a reminder after the word has been learned.
-    func reschedule(timeline: [WidgetSnapshot], settings: AppSettings, now: Date) {
+    func reschedule(timeline: [WidgetSnapshot], settings: AppSettings, now: Date, excluding activityDrop: Date? = nil) {
         let previous = pending
         previous?.cancel()
         pending = Task { [weak self] in
@@ -42,7 +42,8 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
             guard let self, !Task.isCancelled else { return }
             await refreshStatus()
             guard !Task.isCancelled else { return }
-            let desired = isAuthorized ? NudgeScheduler.reminders(for: timeline, settings: settings, now: now) : []
+            let reminders = isAuthorized ? NudgeScheduler.reminders(for: timeline, settings: settings, now: now) : []
+            let desired = reminders.filter { $0.date != activityDrop }
             guard desired != scheduled else { return }
             let existing = await center.pendingNotificationRequests()
             guard !Task.isCancelled else { return }

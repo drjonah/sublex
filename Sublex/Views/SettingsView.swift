@@ -38,6 +38,23 @@ struct SettingsView: View {
                 }
             }
             Section {
+                Toggle("Dynamic Island", isOn: Binding(
+                    get: { model.isDynamicIslandEnabled },
+                    set: model.setDynamicIslandEnabled
+                ))
+                if model.isDynamicIslandEnabled && !model.areLiveActivitiesEnabled {
+                    Text("Allow Live Activities for Sublex in iOS Settings.")
+                } else if model.isDynamicIslandEnabled, model.today != nil, !model.isLearned {
+                    Button("Pin today's word to Dynamic Island") {
+                        model.pinTodayToDynamicIsland()
+                    }
+                }
+            } header: {
+                Text("Live Activities")
+            } footer: {
+                Text("Shows the word on the Lock Screen and, where available, the Dynamic Island for up to eight hours or until learned.")
+            }
+            Section {
                 Picker("Theme", selection: Binding(get: { model.settings.appearance }, set: model.setAppearance)) {
                     ForEach(AppearanceMode.allCases) { Text($0.rawValue.capitalized).tag($0) }
                 }

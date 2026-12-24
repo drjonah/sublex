@@ -20,6 +20,8 @@ final class AppModel {
     private let clock: () -> Date
     private let sync: FeedSync?
     private let notifications: NotificationManager?
+    private var scheduledActivityDrop: Date?
+    private let liveActivities: LiveActivitySyncing?
     private(set) var loadFailed = false
     var saveFailed = false
     private var savedIDs = Set<String>()
@@ -34,6 +36,7 @@ final class AppModel {
          widgetStore: WidgetSnapshotStore = WidgetSnapshotStore(defaults: UserDefaults(suiteName: "app.sublex.widget.\(UUID().uuidString)") ?? .standard),
          reviewStore: ReviewStore = ReviewStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("unused-review-\(UUID().uuidString).json")),
          notifications: NotificationManager? = nil,
+         liveActivities: LiveActivitySyncing? = nil,
          sync: FeedSync? = nil, clock: @escaping () -> Date = Date.init) {
         let now = clock()
         let catalog = WordFeed.merging(words, with: sync?.cached() ?? [])
@@ -44,6 +47,7 @@ final class AppModel {
         self.widgetStore = widgetStore
         self.reviewStore = reviewStore
         self.notifications = notifications
+        self.liveActivities = liveActivities
         self.clock = clock
         self.sync = sync
         self.words = Dictionary(uniqueKeysWithValues: catalog.map { ($0.id, $0) })
@@ -244,6 +248,22 @@ final class AppModel {
         updateSettings { $0.widgetDisplay = display }
     }
 
+    var isDynamicIslandEnabled: Bool {
+        LiveActivityLifecycle.isPreferenceEnabled(settings.dynamicIslandEnabled)
+    }
+
+    var areLiveActivitiesEnabled: Bool {
+        liveActivities?.areActivitiesEnabled ?? false
+    }
+
+    func setDynamicIslandEnabled(_ enabled: Bool) {
+        updateSettings { $0.dynamicIslandEnabled = enabled }
+    }
+
+    func pinTodayToDynamicIsland() {
+        syncLiveActivity(pin: true)
+    }
+
     #if DEBUG
     // MARK: Developer fixtures
 
@@ -288,6 +308,9 @@ final class AppModel {
                     old.quietStartHour != next.quietStartHour || old.quietStartMinute != next.quietStartMinute ||
                     old.quietEndHour != next.quietEndHour || old.quietEndMinute != next.quietEndMinute {
             syncNotifications()
+        }
+        if old.dynamicIslandEnabled != next.dynamicIslandEnabled {
+            syncLiveActivity(pin: isDynamicIslandEnabled)
         }
     }
 
@@ -340,6 +363,37 @@ final class AppModel {
     }
 
     func syncNotifications() {
-        notifications?.reschedule(timeline: timeline, settings: settings, now: clock())
+        rescheduleReminders()
+        syncLiveActivity()
+    }
+
+    private func rescheduleReminders() {
+        notifications?.reschedule(timeline: timeline, settings: settings, now: clock(), excluding: scheduledActivityDrop)
+    }
+
+    private func syncLiveActivity(pin: Bool = false) {
+        guard !loadFailed, let liveActivities, let day = state.currentDropDay else { return }
+        let quiet = QuietHours(startHour: settings.quietStartHour, startMinute: settings.quietStartMinute,
+                               endHour: settings.quietEndHour, endMinute: settings.quietEndMinute)
+        // A scheduled activity always alerts. Never bypass the user's reminder preferences.
+        let canAlert = settings.remindersEnabled == true &&
+            !NudgeScheduler.isInQuietHours(nextDrop, quietHours: quiet, calendar: engine.calendar) &&
+            !engine.calendar.isDate(day, inSameDayAs: nextDrop)
+        let upcoming = canAlert ? engine.sharedWordID(on: nextDrop).flatMap { words[$0] } : nil
+        let request = LiveActivityRequest(
+            preferenceEnabled: isDynamicIslandEnabled,
+            word: today,
+            isLearned: isLearned,
+            isSkipped: state.skipDropDay == day && state.skippedToday?.isEmpty == false,
+            date: day,
+            nextDrop: nextDrop,
+            upcomingWord: upcoming,
+            followingDrop: engine.nextDrop(after: nextDrop)
+        )
+        liveActivities.sync(request, pin: pin) { [weak self] scheduled in
+            guard let self, self.scheduledActivityDrop != scheduled else { return }
+            self.scheduledActivityDrop = scheduled
+            self.rescheduleReminders()
+        }
     }
 }

@@ -26,6 +26,8 @@ struct AppSettings: Codable, Equatable {
     var quietEndHour: Int = 7
     var quietEndMinute: Int = 0
     var widgetDisplay: WidgetDisplay = .wordAndDefinition
+    /// Missing on upgrades. Treat `nil` as On.
+    var dynamicIslandEnabled: Bool?
 
     static let `default` = AppSettings()
 
