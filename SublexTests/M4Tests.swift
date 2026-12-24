@@ -116,7 +116,7 @@ final class ArchiveSearchFilterTests: XCTestCase {
         "eschew": Word(id: "eschew", word: "eschew", phonetic: "", partOfSpeech: "v.", category: .vocab,
                        definition: "Deliberately avoid using; abstain from.", example: "e", links: []),
         "sonder": Word(id: "sonder", word: "sonder", phonetic: "", partOfSpeech: "n.", category: .vocab,
-                      definition: "The realization that each passerby has a life as vivid as your own.", example: "e", links: [])
+                       definition: "The realization that each passerby has a life as vivid as your own.", example: "e", links: [])
     ]
 
     func date(_ day: Int, month: Int = 12) -> Date {
@@ -391,7 +391,8 @@ final class RefinementTests: XCTestCase {
         var settings = AppSettings.default
         settings.dropHour = 9
         let data = try JSONEncoder().encode(settings)
-        XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("remindersEnabled"))
+        let json = try XCTUnwrap(String(bytes: data, encoding: .utf8))
+        XCTAssertFalse(json.contains("remindersEnabled"))
         XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: data), settings)
     }
 }

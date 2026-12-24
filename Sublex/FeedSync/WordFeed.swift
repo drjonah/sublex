@@ -11,7 +11,7 @@ enum WordFeed {
                   word.respelling.map(hasText) ?? true,
                   word.date.map({ QueueEngine.isCalendarDate($0) && dates.insert($0).inserted }) ?? true,
                   !word.links.isEmpty, word.links.allSatisfy({
-                      hasText($0.title) && $0.url.scheme == "https" && $0.url.host?.isEmpty == false
+                    hasText($0.title) && $0.url.scheme == "https" && $0.url.host?.isEmpty == false
                   }) else {
                 throw CocoaError(.fileReadCorruptFile)
             }

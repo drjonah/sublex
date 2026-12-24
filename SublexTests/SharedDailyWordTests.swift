@@ -149,11 +149,13 @@ final class SharedDailyWordTests: XCTestCase {
 
     func testDecodeAcceptsOptionalDateAndRejectsInvalidDate() throws {
         let valid = """
-        [{"id":"a","word":"a","phonetic":"/a/","partOfSpeech":"n.","category":"vocab","definition":"d","example":"e","date":"2026-12-25","links":[{"title":"T","url":"https://x.com"}]}]
+        [{"id":"a","word":"a","phonetic":"/a/","partOfSpeech":"n.","category":"vocab",
+        "definition":"d","example":"e","date":"2026-12-25","links":[{"title":"T","url":"https://x.com"}]}]
         """
         XCTAssertEqual(try WordFeed.decode(Data(valid.utf8)).first?.date, "2026-12-25")
         let invalid = """
-        [{"id":"a","word":"a","phonetic":"/a/","partOfSpeech":"n.","category":"vocab","definition":"d","example":"e","date":"12/25/2026","links":[{"title":"T","url":"https://x.com"}]}]
+        [{"id":"a","word":"a","phonetic":"/a/","partOfSpeech":"n.","category":"vocab",
+        "definition":"d","example":"e","date":"12/25/2026","links":[{"title":"T","url":"https://x.com"}]}]
         """
         XCTAssertThrowsError(try WordFeed.decode(Data(invalid.utf8)))
     }
@@ -183,7 +185,8 @@ final class FeedSyncFallbackTests: XCTestCase {
 
     func validFeedJSON(id: String = "remote") -> Data {
         Data("""
-        [{"id":"\(id)","word":"\(id)","phonetic":"/a/","partOfSpeech":"n.","category":"vocab","definition":"d","example":"e","links":[{"title":"T","url":"https://example.com"}]}]
+        [{"id":"\(id)","word":"\(id)","phonetic":"/a/","partOfSpeech":"n.","category":"vocab",
+        "definition":"d","example":"e","links":[{"title":"T","url":"https://example.com"}]}]
         """.utf8)
     }
 
@@ -273,8 +276,8 @@ final class FeedSyncFallbackTests: XCTestCase {
 final class MockFeedURLProtocol: URLProtocol {
     static var handler: ((URLRequest) throws -> (HTTPURLResponse, Data))?
 
-    override class func canInit(with request: URLRequest) -> Bool { true }
-    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override static func canInit(with request: URLRequest) -> Bool { true }
+    override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
         guard let handler = Self.handler else {

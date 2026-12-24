@@ -117,26 +117,33 @@ struct QueueEngine {
         var run = 0
         var previous: Date?
         for day in Set(state.learned.values.map(dropDay(for:))).sorted() {
-            if let previous, dayDiff(previous, day) == 1 { run += 1 }
-            else { run = 1 }
+            if let previous, dayDiff(previous, day) == 1 {
+                run += 1
+            } else {
+                run = 1
+            }
             best = max(best, run)
             previous = day
         }
         state.bestStreak = best
     }
 
-    func rollover(_ state: inout QueueState, now: Date) {
-        restoreBestIfNeeded(&state)
-        if state.learnedDays == nil {
-            state.learnedDays = Set(state.learned.values.map { calendarDateString(for: dropDay(for: $0)) })
-            if let last = state.lastLearnedDropDay {
-                for offset in 0..<max(1, state.streak) {
-                    if let day = calendar.date(byAdding: .day, value: -offset, to: last) {
-                        state.learnedDays?.insert(calendarDateString(for: day))
-                    }
+    private func restoreLearnedDaysIfNeeded(_ state: inout QueueState) {
+        guard state.learnedDays == nil else { return }
+        var days = Set(state.learned.values.map { calendarDateString(for: dropDay(for: $0)) })
+        if let last = state.lastLearnedDropDay {
+            for offset in 0..<max(1, state.streak) {
+                if let day = calendar.date(byAdding: .day, value: -offset, to: last) {
+                    days.insert(calendarDateString(for: day))
                 }
             }
         }
+        state.learnedDays = days
+    }
+
+    func rollover(_ state: inout QueueState, now: Date) {
+        restoreBestIfNeeded(&state)
+        restoreLearnedDaysIfNeeded(&state)
         let today = dropDay(for: now)
         guard let current = state.currentDropDay else {
             state.currentDropDay = today

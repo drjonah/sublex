@@ -37,10 +37,20 @@ final class AppModel {
     private(set) var date: Date
 
     init(words: [Word], store: ProgressStore, engine: QueueEngine = QueueEngine(),
-         listsStore: ListsStore = ListsStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("unused-lists-\(UUID().uuidString).json")),
-         settingsStore: SettingsStore = SettingsStore(defaults: UserDefaults(suiteName: "app.sublex.isolated.\(UUID().uuidString)") ?? .standard),
-         widgetStore: WidgetSnapshotStore = WidgetSnapshotStore(defaults: UserDefaults(suiteName: "app.sublex.widget.\(UUID().uuidString)") ?? .standard),
-         reviewStore: ReviewStore = ReviewStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("unused-review-\(UUID().uuidString).json")),
+         listsStore: ListsStore = ListsStore(
+            fileURL: FileManager.default.temporaryDirectory
+                .appendingPathComponent("unused-lists-\(UUID().uuidString).json")
+         ),
+         settingsStore: SettingsStore = SettingsStore(
+            defaults: UserDefaults(suiteName: "app.sublex.isolated.\(UUID().uuidString)") ?? .standard
+         ),
+         widgetStore: WidgetSnapshotStore = WidgetSnapshotStore(
+            defaults: UserDefaults(suiteName: "app.sublex.widget.\(UUID().uuidString)") ?? .standard
+         ),
+         reviewStore: ReviewStore = ReviewStore(
+            fileURL: FileManager.default.temporaryDirectory
+                .appendingPathComponent("unused-review-\(UUID().uuidString).json")
+         ),
          notifications: NotificationManager? = nil,
          liveActivities: LiveActivitySyncing? = nil,
          sync: FeedSync? = nil, cloudSync: CloudSyncEngine? = nil, clock: @escaping () -> Date = Date.init) {
@@ -115,8 +125,11 @@ final class AppModel {
         }
         nextDrop = engine.nextDrop(after: date)
         if !mutate({ engine.rollover(&$0, now: date) }) {
-            if calendarChanged { updateTimeline() }
-            else { syncNotifications() }
+            if calendarChanged {
+                updateTimeline()
+            } else {
+                syncNotifications()
+            }
         }
     }
 
@@ -421,10 +434,12 @@ final class AppModel {
             self.rescheduleReminders()
         }
     }
+}
 
-    // MARK: iCloud
+// MARK: - iCloud
 
-    func cloudUserState() -> CloudUserState {
+extension AppModel {
+    private func cloudUserState() -> CloudUserState {
         CloudUserState(
             learned: state.learned,
             missed: state.missed ?? [:],

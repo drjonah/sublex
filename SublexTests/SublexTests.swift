@@ -35,7 +35,8 @@ final class QueueEngineTests: XCTestCase {
 
     func testDecodeSchema() throws {
         let json = """
-        [{"id":"a","word":"a","phonetic":"/a/","partOfSpeech":"n.","category":"culture","definition":"d","example":"e","links":[{"title":"T","url":"https://x.com"}]}]
+        [{"id":"a","word":"a","phonetic":"/a/","partOfSpeech":"n.","category":"culture",
+        "definition":"d","example":"e","links":[{"title":"T","url":"https://x.com"}]}]
         """
         let w = try WordFeed.decode(Data(json.utf8))
         XCTAssertEqual(w.first?.category, .culture)

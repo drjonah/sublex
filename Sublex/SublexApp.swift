@@ -33,7 +33,7 @@ struct SublexApp: App {
         WindowGroup {
             if model.loadFailed {
                 ContentUnavailableView("Couldn’t load Sublex", systemImage: "externaldrive.badge.exclamationmark",
-                    description: Text("Your saved files are untouched. Close and reopen the app to try again."))
+                                       description: Text("Your saved files are untouched. Close and reopen the app to try again."))
             } else {
                 RootView(model: model, notifications: notifications)
             }
