@@ -10,6 +10,7 @@
 		0391DAFFA19E1F8BFB42A208 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D0FC1E1C67CEC9E728B9940 /* Theme.swift */; };
 		03D667DEE219ACAE60BC5671 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5552DA7F63490A5AFF2409C /* SettingsView.swift */; };
 		0AB2A611CFE58A6E807F5D81 /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5B16EFFC1FC3A9044F53152 /* NotificationManager.swift */; };
+		0C2CA417C1D8EB87564110AF /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 8D01E6C3EA86AA3DF748C7BB /* PrivacyInfo.xcprivacy */; };
 		183DF70BAB6FE2AD5C6B0EEA /* ListDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79B6B3A727EEFD11A8E7DD2C /* ListDetailView.swift */; };
 		1AE665598CBD419A5809215E /* ArchiveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83CD058B3398C2E879324D15 /* ArchiveView.swift */; };
 		1B2A62A90A816CAC528EA69C /* HistoryBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B182953C56720EB87EF319F /* HistoryBank.swift */; };
@@ -50,6 +51,7 @@
 		CAF31BA73FDCEBC0B4C4E748 /* ReviewSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 129A8CB222C0D62768F56A19 /* ReviewSession.swift */; };
 		D0F7D144F7E433390AF07F2E /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21BB6316E325BADCF31D723D /* AppGroup.swift */; };
 		D9B6C9E4922561D7F3635376 /* QueueEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A71474FD3808392D9FF723A /* QueueEngine.swift */; };
+		E05A6EA87725372460A4B262 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 96FC1F37034733CBEC0050E1 /* PrivacyInfo.xcprivacy */; };
 		EC5E61596C22E8FD4096053A /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21BB6316E325BADCF31D723D /* AppGroup.swift */; };
 		F15D45549574D5DB6B970A2D /* SublexApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13D10C4468F915A7F3F3D52E /* SublexApp.swift */; };
 		FDC586CAE3C0E6D7F8F007ED /* SublexWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BC2756FFE4C50773FA0D08B /* SublexWidgetBundle.swift */; };
@@ -116,7 +118,9 @@
 		7B0EFCC31F652787F9C2BCA2 /* SublexWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SublexWidget.swift; sourceTree = "<group>"; };
 		83CD058B3398C2E879324D15 /* ArchiveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveView.swift; sourceTree = "<group>"; };
 		895A7F507C47B5A2F2D9DB88 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		8D01E6C3EA86AA3DF748C7BB /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		8F658DA9F1443298E1C3AC09 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
+		96FC1F37034733CBEC0050E1 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		982C473F936A747DABD37C80 /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
 		9B182953C56720EB87EF319F /* HistoryBank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryBank.swift; sourceTree = "<group>"; };
 		9BC2756FFE4C50773FA0D08B /* SublexWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SublexWidgetBundle.swift; sourceTree = "<group>"; };
@@ -201,6 +205,7 @@
 		6DAB44FD625A48ED06E903D3 /* SublexWidget */ = {
 			isa = PBXGroup;
 			children = (
+				8D01E6C3EA86AA3DF748C7BB /* PrivacyInfo.xcprivacy */,
 				E1562D05170DE1B0DC58A7FC /* SublexWidget.entitlements */,
 				7B0EFCC31F652787F9C2BCA2 /* SublexWidget.swift */,
 				9BC2756FFE4C50773FA0D08B /* SublexWidgetBundle.swift */,
@@ -235,6 +240,7 @@
 			isa = PBXGroup;
 			children = (
 				895A7F507C47B5A2F2D9DB88 /* Assets.xcassets */,
+				96FC1F37034733CBEC0050E1 /* PrivacyInfo.xcprivacy */,
 				0F1DACD6B6BB9BFE2C9A9EBB /* Sublex.entitlements */,
 				13D10C4468F915A7F3F3D52E /* SublexApp.swift */,
 				0EC90FD2A1C0A8A26C46BEDA /* FeedSync */,
@@ -284,6 +290,7 @@
 			buildConfigurationList = 06DC3C3077BA16C72FB95DCC /* Build configuration list for PBXNativeTarget "SublexWidgetExtension" */;
 			buildPhases = (
 				2A6BC69C05A5BFFFF486D8BE /* Sources */,
+				AE94D26162B8DFAFCC217688 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -372,7 +379,16 @@
 			buildActionMask = 2147483647;
 			files = (
 				BB9DC93DA68FCC3B1A7C16B1 /* Assets.xcassets in Resources */,
+				E05A6EA87725372460A4B262 /* PrivacyInfo.xcprivacy in Resources */,
 				B79AD9F1D9328CB116C48F74 /* words.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AE94D26162B8DFAFCC217688 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0C2CA417C1D8EB87564110AF /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -472,7 +488,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = app.sublex.Sublex.widget;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
@@ -489,7 +505,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = app.sublex.Sublex.widget;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -546,7 +562,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -555,6 +571,7 @@
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -570,7 +587,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = app.sublex.SublexTests;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Sublex.app/Sublex";
 			};
 			name = Debug;
@@ -586,6 +603,7 @@
 				INFOPLIST_FILE = Sublex/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Sublex;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -594,7 +612,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = app.sublex.Sublex;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
@@ -645,7 +663,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -653,6 +671,7 @@
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
@@ -668,7 +687,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = app.sublex.SublexTests;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Sublex.app/Sublex";
 			};
 			name = Release;
@@ -684,6 +703,7 @@
 				INFOPLIST_FILE = Sublex/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Sublex;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -692,7 +712,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = app.sublex.Sublex;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
