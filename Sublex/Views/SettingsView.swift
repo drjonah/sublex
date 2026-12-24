@@ -54,6 +54,12 @@ struct SettingsView: View {
                 ))
             } header: {
                 Text("Appearance")
+            }
+            Section {
+                Link("Privacy Policy", destination: URL(string: "https://drjonah.github.io/sublex/privacy.html")!)
+                Link("GitHub", destination: URL(string: "https://github.com/drjonah/sublex")!)
+            } header: {
+                Text("About")
             } footer: {
                 Text(AppVersion.label()).frame(maxWidth: .infinity).padding(.top, 20)
             }
