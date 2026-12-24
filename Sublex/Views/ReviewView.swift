@@ -34,7 +34,7 @@ struct ReviewView: View {
                         }
                         .id(session.index)
                         .transition(.asymmetric(insertion: .opacity.combined(with: .scale(scale: 0.98)),
-                                                 removal: .identity))
+                                                removal: .identity))
                     }
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: session.index)
                     // Reserve the hint's space so the deck never changes height.
@@ -90,7 +90,11 @@ struct ReviewView: View {
             .contentShape(Rectangle())
             .onTapGesture { reveal() }
             .accessibilityElement(children: .combine)
-            .accessibilityHint(session.revealed ? "Choose Again or Got it from actions." : "Double tap to reveal or choose a rating from actions.")
+            .accessibilityHint(
+                session.revealed
+                    ? "Choose Again or Got it from actions."
+                    : "Double tap to reveal or choose a rating from actions."
+            )
             .accessibilityAction { reveal() }
             .accessibilityAction(named: "Again") { grade(.again) }
             .accessibilityAction(named: "Got it") { grade(.gotIt) }

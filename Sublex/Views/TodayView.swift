@@ -84,8 +84,11 @@ struct TodayView: View {
         if model.today != nil {
             Button { model.learn() } label: {
                 Group {
-                    if model.isLearned { Label("Learned", systemImage: "checkmark") }
-                    else { Text("Mark as learned") }
+                    if model.isLearned {
+                        Label("Learned", systemImage: "checkmark")
+                    } else {
+                        Text("Mark as learned")
+                    }
                 }
                 .font(.headline)
                 .foregroundStyle(SublexTheme.background)

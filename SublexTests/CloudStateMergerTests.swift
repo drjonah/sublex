@@ -194,7 +194,7 @@ final class CloudSyncEngineTests: XCTestCase {
         XCTAssertFalse(result.didChangeLocal)
         XCTAssertEqual(result.state.learned, local.learned)
         XCTAssertTrue(client.saved.isEmpty)
-        XCTAssertEqual(Set(client.remote?.learned.keys ?? Dictionary<String, Date>().keys), ["kayfabe"])
+        XCTAssertEqual(Set((client.remote?.learned ?? [:]).keys), ["kayfabe"])
     }
 
     func testRestrictedAndUnavailableAreLocalNoOps() async {
@@ -233,7 +233,7 @@ final class CloudSyncEngineTests: XCTestCase {
         XCTAssertTrue(result.didChangeLocal)
         XCTAssertEqual(Set(result.state.learned.keys), ["laconic", "kayfabe"])
         XCTAssertEqual(client.saved.count, 1)
-        XCTAssertEqual(Set(client.remote?.learned.keys ?? Dictionary<String, Date>().keys), ["laconic", "kayfabe"])
+        XCTAssertEqual(Set((client.remote?.learned ?? [:]).keys), ["laconic", "kayfabe"])
     }
 
     func testConflictRefetchesBeforeRetry() async {

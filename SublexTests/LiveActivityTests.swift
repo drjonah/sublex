@@ -222,9 +222,9 @@ final class LiveActivityLifecycleTests: XCTestCase {
     func testSkipEndsActivityImmediately() {
         let fake = RecordingLiveActivitySync()
         let other = Word(id: "other", word: "other", phonetic: "a", partOfSpeech: "n.", category: .vocab,
-                     definition: "Another.", example: "e", links: [])
-        let model = AppModel(words: [word, other], store: ProgressStore(fileURL: URL.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString)), liveActivities: fake)
+                         definition: "Another.", example: "e", links: [])
+        let store = ProgressStore(fileURL: URL.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let model = AppModel(words: [word, other], store: store, liveActivities: fake)
         model.skip()
         XCTAssertEqual(fake.lastSync?.isSkipped, true)
         XCTAssertEqual(fake.endCount, 1)

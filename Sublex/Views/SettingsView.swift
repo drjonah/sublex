@@ -14,7 +14,7 @@ struct SettingsView: View {
         Form {
             Section("Daily word") {
                 DatePicker("Daily time", selection: Binding(get: { model.settings.dropTimeDate },
-                                                           set: model.setDropTime), displayedComponents: .hourAndMinute)
+                                                            set: model.setDropTime), displayedComponents: .hourAndMinute)
             }
             Section("Reminders") {
                 if notifications.authorizationStatus == .denied {
@@ -122,11 +122,11 @@ private struct QuietHoursView: View {
         Form {
             Section {
                 DatePicker("From", selection: Binding(get: { model.settings.quietStartDate },
-                    set: { model.setQuietHours(start: $0, end: model.settings.quietEndDate) }),
-                    displayedComponents: .hourAndMinute)
+                                                      set: { model.setQuietHours(start: $0, end: model.settings.quietEndDate) }),
+                           displayedComponents: .hourAndMinute)
                 DatePicker("Until", selection: Binding(get: { model.settings.quietEndDate },
-                    set: { model.setQuietHours(start: model.settings.quietStartDate, end: $0) }),
-                    displayedComponents: .hourAndMinute)
+                                                       set: { model.setQuietHours(start: model.settings.quietStartDate, end: $0) }),
+                           displayedComponents: .hourAndMinute)
             } footer: {
                 Text("Reminders are silent during these hours. Set both times to the same value to turn quiet hours off.")
             }
