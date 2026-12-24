@@ -2,6 +2,14 @@
 
 A monochrome word-of-the-day app for iPhone on iOS 17 and later. SwiftUI, WidgetKit, and local notifications. Progress and lists sync through iCloud when available. Flashcard records stay on the device.
 
+<p align="center">
+  <img src="docs/screenshots/iphone/today.png" width="31%" alt="Today shows ubiquitous, its pronunciation, definition and an example sentence">
+  <img src="docs/screenshots/iphone/flashcard.png" width="31%" alt="A flashcard in dark mode reveals the meaning of silhouette">
+  <img src="docs/screenshots/app-store/03-archive.png" width="31%" alt="Archive shows saved lists above the daily word history">
+</p>
+
+[Dynamic Island preview](docs/screenshots/iphone/dynamic-island.png) · [App Store screenshots](docs/screenshots/app-store/)
+
 The app ships with 365 entries for offline use. Each day has one word. Missed words return later. Tap the flame to see the current and best streak. Archive holds history, search, personal lists, and flashcards.
 
 Pronunciations use US English. Simple spelling puts the stressed syllable in capitals, as in **luh-KAH-nik**. Choose **Archive → Settings → Pronunciation → IPA** for the International Phonetic Alphabet.
