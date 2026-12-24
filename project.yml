@@ -33,10 +33,10 @@ targets:
         INFOPLIST_FILE: Sublex/Info.plist
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
-        INFOPLIST_KEY_NSSupportsLiveActivities: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_CFBundleDisplayName: Sublex
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_NSSupportsLiveActivities: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
         CODE_SIGN_ENTITLEMENTS: Sublex/Sublex.entitlements
@@ -50,6 +50,7 @@ targets:
           - Info.plist
       - path: Sublex/Models/Word.swift
       - path: Sublex/Models/WidgetSnapshot.swift
+      - path: Sublex/Models/SublexWordAttributes.swift
       - path: Sublex/Store/AppGroup.swift
       - path: Sublex/Store/WidgetSnapshotStore.swift
     entitlements:
