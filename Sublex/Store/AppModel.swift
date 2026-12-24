@@ -19,11 +19,17 @@ final class AppModel {
     private var engine: QueueEngine
     private let clock: () -> Date
     private let sync: FeedSync?
+    private let cloudSync: CloudSyncEngine?
     private let notifications: NotificationManager?
     private var scheduledActivityDrop: Date?
     private let liveActivities: LiveActivitySyncing?
     private(set) var loadFailed = false
     var saveFailed = false
+    private(set) var cloudSyncStatus: CloudSyncStatus = .unavailable
+    private var cloudTombstones: [CloudListTombstone] = []
+    private var cloudSyncTask: Task<Void, Never>?
+    private var applyingCloudState = false
+    private var syncRequested = false
     private var savedIDs = Set<String>()
     private var historyBank = HistoryBank(learned: [:], words: [:])
     private var timeline = [WidgetSnapshot]()
@@ -37,7 +43,7 @@ final class AppModel {
          reviewStore: ReviewStore = ReviewStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("unused-review-\(UUID().uuidString).json")),
          notifications: NotificationManager? = nil,
          liveActivities: LiveActivitySyncing? = nil,
-         sync: FeedSync? = nil, clock: @escaping () -> Date = Date.init) {
+         sync: FeedSync? = nil, cloudSync: CloudSyncEngine? = nil, clock: @escaping () -> Date = Date.init) {
         let now = clock()
         let catalog = WordFeed.merging(words, with: sync?.cached() ?? [])
         self.catalog = catalog
@@ -50,6 +56,7 @@ final class AppModel {
         self.liveActivities = liveActivities
         self.clock = clock
         self.sync = sync
+        self.cloudSync = cloudSync
         self.words = Dictionary(uniqueKeysWithValues: catalog.map { ($0.id, $0) })
         var engine = engine
         let settings = settingsStore.load()
@@ -63,7 +70,9 @@ final class AppModel {
         state = QueueState()
         do {
             guard !catalog.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
-            lists = try listsStore.read()?.lists ?? []
+            let storedLists = try listsStore.read()
+            lists = storedLists?.lists ?? []
+            cloudTombstones = storedLists?.tombstones ?? []
             reviewRecords = try reviewStore.read()?.records ?? [:]
             let previous = try store.read()
             var current = previous ?? QueueState()
@@ -152,7 +161,8 @@ final class AppModel {
     func createList(named name: String) -> WordList? {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
-        let list = WordList(name: trimmed, createdAt: clock())
+        let now = clock()
+        let list = WordList(name: trimmed, createdAt: now, updatedAt: now)
         lists.append(list)
         persistLists()
         return list
@@ -162,11 +172,16 @@ final class AppModel {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let index = lists.firstIndex(where: { $0.id == id }) else { return }
         lists[index].name = trimmed
+        let now = clock()
+        lists[index].updatedAt = now
+        lists[index].renamedAt = now
         persistLists()
     }
 
     func deleteList(_ id: UUID) {
         lists.removeAll { $0.id == id }
+        cloudTombstones.removeAll { $0.listID == id }
+        cloudTombstones.append(CloudListTombstone(listID: id, deletedAt: clock()))
         persistLists()
     }
 
@@ -174,12 +189,19 @@ final class AppModel {
         guard words[wordID] != nil, let index = lists.firstIndex(where: { $0.id == listID }) else { return }
         guard !lists[index].wordIDs.contains(wordID) else { return }
         lists[index].wordIDs.append(wordID)
+        let now = clock()
+        lists[index].updatedAt = now
+        lists[index].membershipChanges[wordID] = now
         persistLists()
     }
 
     func removeWord(_ wordID: String, from listID: UUID) {
         guard let index = lists.firstIndex(where: { $0.id == listID }) else { return }
+        guard lists[index].contains(wordID) else { return }
         lists[index].wordIDs.removeAll { $0 == wordID }
+        let now = clock()
+        lists[index].updatedAt = now
+        lists[index].membershipChanges[wordID] = now
         persistLists()
     }
 
@@ -281,6 +303,7 @@ final class AppModel {
     func resetLocalData() {
         lists = []
         reviewRecords = [:]
+        cloudTombstones = []
         state = engine.seeded(words: catalog, now: clock())
         rebuildHistory()
         persist()
@@ -324,6 +347,7 @@ final class AppModel {
         state = next
         if historyChanged { rebuildHistory() }
         persist()
+        scheduleCloudSync()
         return true
     }
 
@@ -340,7 +364,8 @@ final class AppModel {
     private func persistLists() {
         guard !loadFailed else { return }
         savedIDs = Set(lists.flatMap(\.wordIDs))
-        listsStore.save(ListsState(lists: lists), onFailure: reportFailure)
+        listsStore.save(ListsState(lists: lists, tombstones: cloudTombstones), onFailure: reportFailure)
+        scheduleCloudSync()
     }
 
     private func persistReviews() {
@@ -394,6 +419,90 @@ final class AppModel {
             guard let self, self.scheduledActivityDrop != scheduled else { return }
             self.scheduledActivityDrop = scheduled
             self.rescheduleReminders()
+        }
+    }
+
+    // MARK: iCloud
+
+    func cloudUserState() -> CloudUserState {
+        CloudUserState(
+            learned: state.learned,
+            missed: state.missed ?? [:],
+            skipped: state.skipped,
+            currentStreak: state.streak,
+            bestStreak: max(state.bestStreak ?? 0, state.streak),
+            lastLearnedDropDay: state.lastLearnedDropDay,
+            learnedDays: state.learnedDays,
+            lists: lists,
+            tombstones: cloudTombstones
+        ).normalized()
+    }
+
+    func syncCloudNow() async {
+        guard !loadFailed, let cloudSync else { return }
+        guard cloudSyncStatus != .syncing else {
+            syncRequested = true
+            return
+        }
+        cloudSyncTask?.cancel()
+        cloudSyncTask = nil
+        cloudSyncStatus = .syncing
+        repeat {
+            syncRequested = false
+            let local = cloudUserState()
+            let merger = CloudStateMerger(calendar: engine.calendar, dropTime: engine.dropTime)
+            // Moving today's time later must not undo credit already earned.
+            let effectiveNow = max(clock(), state.currentDropDay.map(engine.drop(on:)) ?? .distantPast)
+            let result = await cloudSync.sync(local: local, now: effectiveNow, merger: merger)
+            // A user may have edited a list or learned a word while suspended.
+            // Never apply a response over an updated local snapshot.
+            if local != cloudUserState() || engine.dropTime != merger.dropTime || engine.calendar != merger.calendar {
+                syncRequested = true
+            }
+            if Task.isCancelled {
+                cloudSyncStatus = .unavailable
+                scheduleCloudSync()
+                return
+            }
+            if !syncRequested {
+                if result.didChangeLocal { applyCloudUserState(result.state) }
+                cloudSyncStatus = result.status
+            }
+        } while syncRequested
+    }
+
+    private func scheduleCloudSync() {
+        guard cloudSync != nil, !loadFailed, !applyingCloudState else { return }
+        cloudSyncTask?.cancel()
+        cloudSyncTask = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(1.5)) } catch { return }
+            self?.cloudSyncTask = nil
+            await self?.syncCloudNow()
+        }
+    }
+
+    private func applyCloudUserState(_ cloud: CloudUserState) {
+        applyingCloudState = true
+        defer { applyingCloudState = false }
+        var next = state
+        next.learned = cloud.learned
+        next.learnedDays = cloud.learnedDays
+        next.missed = cloud.missed
+        next.skipped = cloud.skipped
+        next.streak = cloud.currentStreak
+        next.bestStreak = cloud.bestStreak
+        next.lastLearnedDropDay = cloud.lastLearnedDropDay
+        next.unseen.removeAll { cloud.learned[$0] != nil || cloud.skipped.contains($0) }
+        if next != state {
+            state = next
+            rebuildHistory()
+            persist()
+        }
+        let mergedLists = cloud.lists.sorted { $0.createdAt < $1.createdAt }
+        if mergedLists != lists || cloud.tombstones != cloudTombstones {
+            lists = mergedLists
+            cloudTombstones = cloud.tombstones
+            persistLists()
         }
     }
 }

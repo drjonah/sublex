@@ -24,6 +24,8 @@ targets:
       path: Sublex/Sublex.entitlements
       properties:
         com.apple.security.application-groups: [group.com.drjonah.sublex]
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.developer.icloud-container-identifiers: [iCloud.app.sublex.Sublex]
     dependencies:
       - target: SublexWidgetExtension
         embed: true
