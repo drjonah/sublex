@@ -273,24 +273,18 @@ final class RefinementTests: XCTestCase {
         }
     }
 
-    func testMixedYearAndFilteredMisses() {
+    func testSharedYearAndMisses() {
         var engine = QueueEngine(calendar: calendar)
         let catalog = words
         engine.register(catalog)
         var state = engine.seeded(words: catalog, now: date(1, 1, 8))
-        let order = [state.currentID!] + state.unseen
-        XCTAssertEqual(Set(order).count, catalog.count)
-        for start in stride(from: 0, to: order.count - 7, by: 7) {
-            let categories = Set(order[start..<(start + 7)].compactMap { engine.catalog[$0] })
-            XCTAssertEqual(categories.count, 2)
-        }
-        engine.mix = .culture
-        state = engine.seeded(words: catalog, now: date(1, 1, 8))
+        XCTAssertEqual(state.currentID, engine.sharedWordID(on: date(1, 1, 0)))
+        XCTAssertEqual(Set([state.currentID!] + state.unseen).count, catalog.count)
         let first = state.currentID!
         engine.rollover(&state, now: date(1, 2, 8))
         XCTAssertNotEqual(state.currentID, first)
-        XCTAssertTrue(state.unseen.contains(first))
-        XCTAssertEqual(engine.catalog[state.currentID!], .culture)
+        XCTAssertEqual(state.missed?[first], date(1, 1, 7))
+        XCTAssertEqual(state.currentID, engine.sharedWordID(on: date(1, 2, 0)))
     }
 
     func testForecastAndRemindersAgreeAcrossMissedDaysAndDST() {
@@ -323,13 +317,11 @@ final class RefinementTests: XCTestCase {
         let model = AppModel(words: words, store: ProgressStore(fileURL: url),
                              engine: QueueEngine(calendar: calendar), clock: { now })
         let first = model.today
-        model.setWordMix(.culture)
         now = date(1, 3, 6, 59)
         model.refresh()
         XCTAssertEqual(model.today, first)
         now = date(1, 3, 7)
         model.refresh()
-        XCTAssertEqual(model.today?.category, .culture)
         XCTAssertNotEqual(model.today, first)
         XCTAssertEqual(model.history(filter: .missed).first?.word, first)
         model.learn()
@@ -397,7 +389,6 @@ final class RefinementTests: XCTestCase {
 
     func testLegacyPreferencesStillDecode() throws {
         var settings = AppSettings.default
-        settings.wordMix = .culture
         settings.dropHour = 9
         let data = try JSONEncoder().encode(settings)
         XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("remindersEnabled"))
@@ -461,7 +452,8 @@ extension RefinementTests {
         let store = ProgressStore(fileURL: url)
         var now = date(1, 1, 9)
         let catalog = Array(words.prefix(4))
-        let engine = QueueEngine(calendar: calendar)
+        var engine = QueueEngine(calendar: calendar)
+        engine.register(catalog)
         let model = AppModel(words: catalog, store: store, engine: engine, clock: { now })
         model.learn()
         now = date(1, 2, 7)
@@ -489,21 +481,20 @@ extension RefinementTests {
         XCTAssertEqual(reopened.streak, 1)
         now = date(1, 5, 7)
         reopened.refresh()
-        XCTAssertEqual(reopened.today, missed)
-        reopened.learn()
-        XCTAssertTrue(reopened.history(filter: .missed).isEmpty)
-        XCTAssertEqual(reopened.history().filter { $0.id == missed.id }.count, 1)
+        XCTAssertNotEqual(reopened.today, missed)
+        XCTAssertEqual(reopened.history(filter: .missed).map(\.id), [missed.id])
+        XCTAssertEqual(reopened.today?.id, engine.sharedWordID(on: date(1, 5, 0)))
     }
 
     func testEachMissIsDatedAcrossDaylightSavingTime() {
-        let engine = QueueEngine(calendar: calendar)
+        var engine = QueueEngine(calendar: calendar)
         let catalog = Array(words.prefix(8))
         var state = engine.seeded(words: catalog, now: date(3, 7, 9))
         engine.rollover(&state, now: date(3, 10, 9))
-        XCTAssertEqual(state.missed?[catalog[0].id], date(3, 7, 7))
-        XCTAssertEqual(state.missed?[catalog[1].id], date(3, 8, 7))
-        XCTAssertEqual(state.missed?[catalog[2].id], date(3, 9, 7))
-        XCTAssertEqual(state.currentID, catalog[3].id)
+        XCTAssertEqual(state.missed?[engine.sharedWordID(on: date(3, 7, 0))!], date(3, 7, 7))
+        XCTAssertEqual(state.missed?[engine.sharedWordID(on: date(3, 8, 0))!], date(3, 8, 7))
+        XCTAssertEqual(state.missed?[engine.sharedWordID(on: date(3, 9, 0))!], date(3, 9, 7))
+        XCTAssertEqual(state.currentID, engine.sharedWordID(on: date(3, 10, 0)))
     }
 
     func testLegacyStreakBackfillUsesDropDays() throws {

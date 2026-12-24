@@ -33,7 +33,9 @@ scripts/sync-pages-feed.sh
 scripts/sync-pages-feed.sh --check
 ```
 
-Installed copies currently retrieve additions from the main-branch `data/words.json` feed.
+Keep the first 365 IDs in order for the offline rotation. Schedule new words in advance with a unique `"date": "YYYY-MM-DD"` per entry. Everyone uses the Gregorian date of their latest local drop. Devices need to receive a new pin before that drop to show it offline.
+
+The app tries Pages first, then the main-branch feed on GitHub. It retains the last valid download if both fail.
 
 ## GitHub Pages
 

@@ -7,7 +7,12 @@ final class QueueEngineTests: XCTestCase {
         c.timeZone = TimeZone(identifier: "UTC")!
         return c
     }()
-    var engine: QueueEngine { QueueEngine(calendar: cal, dropTime: 7 * 3600) }
+    var engine: QueueEngine!
+
+    override func setUp() {
+        super.setUp()
+        engine = QueueEngine(calendar: cal, dropTime: 7 * 3600)
+    }
 
     func date(_ day: Int, _ hour: Int = 9) -> Date {
         cal.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour))!
@@ -37,19 +42,20 @@ final class QueueEngineTests: XCTestCase {
         XCTAssertEqual(w.first?.tag, "CULTURE")
     }
 
-    func testLearn() {
+    func testLearn() throws {
         var s = engine.seeded(words: words(), now: date(20))
-        XCTAssertEqual(s.currentID, "w0")
+        let today = try XCTUnwrap(s.currentID)
+        XCTAssertEqual(today, engine.sharedWordID(on: date(20, 0)))
         engine.learn(&s, now: date(20))
-        XCTAssertNotNil(s.learned["w0"])
-        XCTAssertEqual(s.learned["w0"], date(20))
+        XCTAssertNotNil(s.learned[today])
+        XCTAssertEqual(s.learned[today], date(20))
         XCTAssertTrue(s.isCurrentLearned)
     }
 
-    func testLegacyExclusionsPersistWithoutReenteringTheQueue() {
+    func testLegacyExclusionsDoNotChangeTheSharedWord() {
         var state = QueueState(unseen: ["w1"], skipped: ["w0"], currentDropDay: date(20, 0))
         engine.appendNew(words(3), to: &state)
-        XCTAssertEqual(state.currentID, "w1")
+        XCTAssertEqual(state.currentID, engine.sharedWordID(on: date(20)))
         XCTAssertFalse(state.unseen.contains("w0"))
         XCTAssertEqual(state.skipped, ["w0"])
     }
@@ -96,39 +102,45 @@ final class QueueEngineTests: XCTestCase {
 
     func testRolloverBeforeDropTimeKeepsWord() {
         var s = engine.seeded(words: words(), now: date(20))
+        let first = s.currentID
         engine.rollover(&s, now: date(21, 6))
-        XCTAssertEqual(s.currentID, "w0")
+        XCTAssertEqual(s.currentID, first)
         engine.rollover(&s, now: date(21, 7))
-        XCTAssertEqual(s.currentID, "w1")
+        XCTAssertEqual(s.currentID, engine.sharedWordID(on: date(21, 0)))
+        XCTAssertNotEqual(s.currentID, first)
     }
 
-    func testMissedDayRecyclesWordNotNextDay() {
+    func testMissedDayRecordsWordAndRotatesToSharedSchedule() {
         var s = engine.seeded(words: words(), now: date(20))
+        let first = s.currentID!
         engine.rollover(&s, now: date(21))
-        XCTAssertEqual(s.currentID, "w1")
-        XCTAssertTrue(s.unseen.contains("w0"))
-        XCTAssertFalse(s.skipped.contains("w0"))
+        XCTAssertEqual(s.currentID, engine.sharedWordID(on: date(21, 0)))
+        XCTAssertEqual(s.missed?[first], date(20, 7))
+        XCTAssertFalse(s.skipped.contains(first))
         engine.rollover(&s, now: date(22))
-        XCTAssertEqual(s.currentID, "w2")
+        XCTAssertEqual(s.currentID, engine.sharedWordID(on: date(22, 0)))
         engine.rollover(&s, now: date(23))
-        XCTAssertEqual(s.currentID, "w3")
-        XCTAssertNotEqual(s.currentID, "w0")
+        XCTAssertEqual(s.currentID, engine.sharedWordID(on: date(23, 0)))
     }
 
-    func testLearnedWordIsNotRecycled() {
+    func testLearnedWordLeavesUnseenAndNextDayUsesSharedSchedule() {
         var s = engine.seeded(words: words(), now: date(20))
+        let first = s.currentID!
         engine.learn(&s, now: date(20))
         engine.rollover(&s, now: date(21))
-        XCTAssertFalse(s.unseen.contains("w0"))
-        XCTAssertEqual(s.currentID, "w1")
+        XCTAssertFalse(s.unseen.contains(first))
+        XCTAssertEqual(s.currentID, engine.sharedWordID(on: date(21, 0)))
     }
 
     func testAppendNewKeepsProgress() {
-        var s = engine.seeded(words: words(2), now: date(20))
+        var s = engine.seeded(words: words(365), now: date(20))
+        let first = s.currentID!
         engine.learn(&s, now: date(20))
-        engine.appendNew(words(4), to: &s)
-        XCTAssertEqual(s.unseen, ["w1", "w2", "w3"])
-        XCTAssertNotNil(s.learned["w0"])
+        engine.appendNew(words(366), to: &s)
+        XCTAssertEqual(s.currentID, first)
+        XCTAssertNotNil(s.learned[first])
+        XCTAssertTrue(s.unseen.contains("w365"))
+        XCTAssertFalse(s.unseen.contains(first))
     }
 
     @MainActor

@@ -48,9 +48,7 @@ final class AppModel {
         self.sync = sync
         self.words = Dictionary(uniqueKeysWithValues: catalog.map { ($0.id, $0) })
         var engine = engine
-        engine.register(catalog)
         let settings = settingsStore.load()
-        engine.mix = settings.wordMix
         engine.dropTime = settings.dropTimeInterval
         self.engine = engine
         self.settings = settings
@@ -64,10 +62,10 @@ final class AppModel {
             lists = try listsStore.read()?.lists ?? []
             reviewRecords = try reviewStore.read()?.records ?? [:]
             let previous = try store.read()
-            var current = previous ?? engine.seeded(words: catalog, now: now)
-            engine.appendNew(catalog, to: &current)
-            engine.rollover(&current, now: now)
-            engine.fillVacancy(&current)
+            var current = previous ?? QueueState()
+            self.engine.register(catalog)
+            self.engine.rollover(&current, now: now)
+            self.engine.reconcile(&current)
             state = current
             savedIDs = Set(lists.flatMap(\.wordIDs))
             rebuildHistory()
@@ -90,6 +88,11 @@ final class AppModel {
         mutate { engine.learn(&$0, now: clock()) }
     }
 
+    func skip() {
+        guard clock() < nextDrop else { refresh(); return }
+        mutate { engine.skip(&$0, now: clock()) }
+    }
+
     func refresh(calendarChanged: Bool = false) {
         guard !loadFailed else { return }
         date = clock()
@@ -106,13 +109,14 @@ final class AppModel {
 
     func syncFeed() async {
         guard !loadFailed, let sync else { return }
-        let additions = await sync.fetch(now: clock()).filter { words[$0.id] == nil }
-        guard !additions.isEmpty else { return }
-        catalog += additions
-        for word in additions { words[word.id] = word }
-        engine.register(additions)
+        let remote = await sync.fetch(now: clock())
+        guard !remote.isEmpty else { return }
+        let merged = WordFeed.merging(catalog, with: remote)
+        guard merged != catalog else { return }
+        catalog = merged
+        words = Dictionary(uniqueKeysWithValues: catalog.map { ($0.id, $0) })
         rebuildHistory()
-        if !mutate({ engine.appendNew(additions, to: &$0) }) { updateTimeline() }
+        if !mutate({ engine.appendNew(catalog, to: &$0) }) { updateTimeline() }
     }
 
     private func rebuildHistory() {
@@ -221,10 +225,6 @@ final class AppModel {
         }
     }
 
-    func setWordMix(_ mix: WordMix) {
-        updateSettings { $0.wordMix = mix }
-    }
-
     func setNudgeIntensity(_ intensity: NudgeIntensity) {
         updateSettings { $0.nudgeIntensity = intensity }
     }
@@ -275,18 +275,14 @@ final class AppModel {
         guard !loadFailed, old != next else { return }
         settings = next
         settingsStore.save(next)
-        engine.mix = next.wordMix
         engine.dropTime = next.dropTimeInterval
         let timingChanged = old.dropTimeInterval != next.dropTimeInterval
-        if timingChanged || old.wordMix != next.wordMix {
+        if timingChanged {
             date = clock()
             nextDrop = engine.nextDrop(after: date)
-            if mutate({ state in
-                engine.rollover(&state, now: date)
-                engine.fillVacancy(&state)
-            }) { return }
+            if mutate({ engine.rollover(&$0, now: date) }) { return }
         }
-        if timingChanged || old.wordMix != next.wordMix || old.widgetDisplay != next.widgetDisplay {
+        if timingChanged || old.widgetDisplay != next.widgetDisplay {
             updateTimeline()
         } else if old.nudgeIntensity != next.nudgeIntensity || old.remindersEnabled != next.remindersEnabled ||
                     old.quietStartHour != next.quietStartHour || old.quietStartMinute != next.quietStartMinute ||

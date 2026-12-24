@@ -52,6 +52,7 @@
 		D0F7D144F7E433390AF07F2E /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21BB6316E325BADCF31D723D /* AppGroup.swift */; };
 		D9B6C9E4922561D7F3635376 /* QueueEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A71474FD3808392D9FF723A /* QueueEngine.swift */; };
 		E05A6EA87725372460A4B262 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 96FC1F37034733CBEC0050E1 /* PrivacyInfo.xcprivacy */; };
+		E904A7D4D6E8658C45427976 /* SharedDailyWordTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25938590B1AE3A317A2287A6 /* SharedDailyWordTests.swift */; };
 		EC5E61596C22E8FD4096053A /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21BB6316E325BADCF31D723D /* AppGroup.swift */; };
 		F15D45549574D5DB6B970A2D /* SublexApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13D10C4468F915A7F3F3D52E /* SublexApp.swift */; };
 		FDC586CAE3C0E6D7F8F007ED /* SublexWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BC2756FFE4C50773FA0D08B /* SublexWidgetBundle.swift */; };
@@ -100,6 +101,7 @@
 		164B683BAABAF6DE2FB8F7EA /* ReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewView.swift; sourceTree = "<group>"; };
 		1DC3328A7456B69FB8496395 /* WordDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordDetailView.swift; sourceTree = "<group>"; };
 		21BB6316E325BADCF31D723D /* AppGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroup.swift; sourceTree = "<group>"; };
+		25938590B1AE3A317A2287A6 /* SharedDailyWordTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedDailyWordTests.swift; sourceTree = "<group>"; };
 		287C7DC9A73FBD6BE41B23D0 /* words.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = words.json; sourceTree = "<group>"; };
 		345D39402EE9CB93B7E64794 /* AppVersion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppVersion.swift; sourceTree = "<group>"; };
 		36CC24771A02F180009964F1 /* NudgeScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NudgeScheduler.swift; sourceTree = "<group>"; };
@@ -155,6 +157,7 @@
 				67F921306A5E78D796CB0BB7 /* M2Tests.swift */,
 				AD67A8E1C5F2E63722C5C194 /* M3Tests.swift */,
 				E5B47AD284DA59039D8B7358 /* M4Tests.swift */,
+				25938590B1AE3A317A2287A6 /* SharedDailyWordTests.swift */,
 				765B616F9CCB05CE9F0D9FF5 /* SublexTests.swift */,
 			);
 			path = SublexTests;
@@ -455,6 +458,7 @@
 				6782C8B870A4DC0A0C9E95A8 /* M2Tests.swift in Sources */,
 				A1894E4678CD0328D0C63EF3 /* M3Tests.swift in Sources */,
 				A31763424AEDA3C3EDD9F230 /* M4Tests.swift in Sources */,
+				E904A7D4D6E8658C45427976 /* SharedDailyWordTests.swift in Sources */,
 				8CD32FB107A381ECF61A4289 /* SublexTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
