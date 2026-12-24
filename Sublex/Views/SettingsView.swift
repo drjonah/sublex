@@ -55,6 +55,15 @@ struct SettingsView: View {
                 Text("Shows the word on the Lock Screen and, where available, the Dynamic Island for up to eight hours or until learned.")
             }
             Section {
+                LabeledContent("iCloud Sync", value: model.cloudSyncStatus.label)
+                Button("Sync now") {
+                    Task { await model.syncCloudNow() }
+                }
+                .disabled(model.cloudSyncStatus == .syncing)
+            } footer: {
+                Text("Streaks, history, and lists stay in your private iCloud database. No Sublex account is required.")
+            }
+            Section {
                 Picker("Theme", selection: Binding(get: { model.settings.appearance }, set: model.setAppearance)) {
                     ForEach(AppearanceMode.allCases) { Text($0.rawValue.capitalized).tag($0) }
                 }
@@ -81,7 +90,9 @@ struct SettingsView: View {
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
-        .task { await notifications.refreshStatus() }
+        .task {
+            await notifications.refreshStatus()
+        }
     }
 
     private var quietLabel: String {

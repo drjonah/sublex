@@ -127,6 +127,16 @@ struct QueueEngine {
 
     func rollover(_ state: inout QueueState, now: Date) {
         restoreBestIfNeeded(&state)
+        if state.learnedDays == nil {
+            state.learnedDays = Set(state.learned.values.map { calendarDateString(for: dropDay(for: $0)) })
+            if let last = state.lastLearnedDropDay {
+                for offset in 0..<max(1, state.streak) {
+                    if let day = calendar.date(byAdding: .day, value: -offset, to: last) {
+                        state.learnedDays?.insert(calendarDateString(for: day))
+                    }
+                }
+            }
+        }
         let today = dropDay(for: now)
         guard let current = state.currentDropDay else {
             state.currentDropDay = today
@@ -183,6 +193,8 @@ struct QueueEngine {
         }
         state.bestStreak = max(state.bestStreak ?? 0, state.streak)
         state.lastLearnedDropDay = today
+        if state.learnedDays == nil { state.learnedDays = [] }
+        state.learnedDays?.insert(calendarDateString(for: today))
         refreshUnseen(&state)
     }
 }

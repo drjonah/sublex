@@ -21,3 +21,11 @@ WordFeed loads bundled entries before cached additions. FeedSync fetches on acti
 App and extension share `group.com.drjonah.sublex`. The app generates a rolling 30-day forecast. WidgetSnapshotStore also accepts the old single snapshot. At the end of the forecast the widget asks the user to reopen the app. A newly saved forecast requests a widget refresh. Widget URLs and reminder taps select Today.
 
 NotificationManager serializes changes to pending requests and removes obsolete Sublex reminders. The schedule respects authorization, the app preference, quiet hours, the next daily boundary and a maximum of 60 pending reminders. Reopening refreshes the forecast. Frequency determines how many days of reminders fit.
+
+## Private iCloud sync
+
+Only the signed iPhone app uses CloudKit. The simulator, test host, screenshot fixtures and widget stay local. The app binds local progress to the first available iCloud user record ID. Sync pauses if a different account signs in, keeping local files intact.
+
+The app reads and saves one record in the default zone of the private database in `iCloud.app.sublex.Sublex`. The record type is `SublexSnapshot`, the record name is `snapshot-v1`, and the fields are `version` (Int64, currently 1) and `payload` (Asset containing a JSON-encoded CloudUserState). Before release, provision the app and container, create both fields in Development and deploy this schema to Production. No query indexes are needed.
+
+Saving the fetched record preserves its change tag. A conflict triggers a fresh read and merge. Other errors leave local data intact. Daily credits are Gregorian dates, separate from the first time a word was learned. List removals and per-word edits carry timestamps so offline copies can reconcile. The app stores list deletion dates in the same local file as the lists. Review ratings and preferences stay local.

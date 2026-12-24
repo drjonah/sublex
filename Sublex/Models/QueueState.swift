@@ -13,6 +13,8 @@ struct QueueState: Codable, Equatable {
     var bestStreak: Int?
     var streak: Int = 0
     var lastLearnedDropDay: Date?
+    // Gregorian drop dates are independent of later time and time zone changes.
+    var learnedDays: Set<String>?
     /// IDs skipped on `skipDropDay`. Cleared when the shared calendar day rolls.
     var skippedToday: [String]?
     var skipDropDay: Date?

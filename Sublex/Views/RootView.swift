@@ -38,6 +38,7 @@ struct RootView: View {
             guard scenePhase == .active else { return }
             model.refresh()
             await model.syncFeed()
+            await model.syncCloudNow()
         }
         .task(id: scenePhase == .active ? model.nextDrop : nil) {
             guard scenePhase == .active else { return }
