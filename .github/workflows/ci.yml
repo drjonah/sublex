@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [developer, main]
+  push:
+    branches: [developer, main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select iPhone Simulator
+        id: simulator
+        run: |
+          UDID=$(xcrun simctl list devices available | awk '/iPhone/ && /\([A-F0-9-]{36}\)/ {
+            if (match($0, /\([A-F0-9-]{36}\)/)) {
+              print substr($0, RSTART + 1, RLENGTH - 2)
+              exit
+            }
+          }')
+          if [ -z "$UDID" ]; then
+            echo "No available iPhone simulator found"
+            xcrun simctl list devices available
+            exit 1
+          fi
+          echo "Using simulator $UDID"
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+
+      - name: Build Sublex
+        run: xcodebuild -project Sublex.xcodeproj -scheme Sublex -destination "id=${{ steps.simulator.outputs.udid }}" -configuration Debug CODE_SIGNING_ALLOWED=NO build
+
+      - name: Build SublexWidgetExtension
+        run: xcodebuild -project Sublex.xcodeproj -target SublexWidgetExtension -destination "id=${{ steps.simulator.outputs.udid }}" -configuration Debug CODE_SIGNING_ALLOWED=NO build
+
+      - name: Test Sublex
+        run: xcodebuild -project Sublex.xcodeproj -scheme Sublex -destination "id=${{ steps.simulator.outputs.udid }}" -configuration Debug CODE_SIGNING_ALLOWED=NO test
