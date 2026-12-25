@@ -25,6 +25,8 @@ struct Word: Codable, Identifiable, Equatable, Hashable {
     let links: [WordLink]
     // Older cached entries only have IPA.
     var respelling: String?
+    /// Optional pin (`YYYY-MM-DD`) so a curated word can occupy that local calendar date.
+    var date: String?
 
     var isCulture: Bool { category == .culture }
     var tag: String { isCulture ? "CULTURE" : partOfSpeech }
@@ -40,5 +42,15 @@ struct Word: Codable, Identifiable, Equatable, Hashable {
         var text = "\(word) · \(pronunciation(style)) · \(tag)\n\(definition)\n\"\(example)\""
         if let link = links.first { text += "\n\(link.url.absoluteString)" }
         return text
+    }
+}
+
+extension String {
+    /// First sentence, capped so widgets and Live Activities stay uncluttered.
+    func firstSentence(limit: Int) -> String {
+        let trimmed = trimmingCharacters(in: .whitespacesAndNewlines)
+        let sentence = trimmed.firstIndex(of: ".").map { String(trimmed[...$0]) } ?? trimmed
+        guard sentence.count > limit else { return sentence }
+        return sentence.prefix(limit - 1).trimmingCharacters(in: .whitespacesAndNewlines) + "…"
     }
 }

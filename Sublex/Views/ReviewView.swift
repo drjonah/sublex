@@ -4,7 +4,6 @@ struct ReviewView: View {
     let model: AppModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .largeTitle) private var wordSize = 52.0
     @State private var session: ReviewSession
     @State private var records: [String: ReviewRecord]
@@ -34,7 +33,7 @@ struct ReviewView: View {
                         }
                         .id(session.index)
                         .transition(.asymmetric(insertion: .opacity.combined(with: .scale(scale: 0.98)),
-                                                 removal: .identity))
+                                                removal: .identity))
                     }
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: session.index)
                     // Reserve the hint's space so the deck never changes height.
@@ -71,10 +70,7 @@ struct ReviewView: View {
     private func card(_ word: Word, height: CGFloat) -> some View {
         ScrollView {
             VStack(spacing: 18) {
-                Text(word.word)
-                    .font(SublexTheme.word(wordSize))
-                    .minimumScaleFactor(0.5)
-                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                WordTitle(word: word.word, size: wordSize, maxLines: 2)
                 PhoneticLine(word: word, style: model.pronunciationStyle)
                 if session.revealed {
                     Divider().frame(maxWidth: 48).padding(.vertical, 4)
@@ -90,7 +86,11 @@ struct ReviewView: View {
             .contentShape(Rectangle())
             .onTapGesture { reveal() }
             .accessibilityElement(children: .combine)
-            .accessibilityHint(session.revealed ? "Choose Again or Got it from actions." : "Double tap to reveal or choose a rating from actions.")
+            .accessibilityHint(
+                session.revealed
+                    ? "Choose Again or Got it from actions."
+                    : "Double tap to reveal or choose a rating from actions."
+            )
             .accessibilityAction { reveal() }
             .accessibilityAction(named: "Again") { grade(.again) }
             .accessibilityAction(named: "Got it") { grade(.gotIt) }
@@ -111,6 +111,7 @@ struct ReviewView: View {
         case .gotIt: session.gotIt(records: &records, now: Date())
         }
         model.saveReviewRecords(records)
+        model.completeReviewSession(session)
     }
 
     private var completion: some View {
@@ -125,9 +126,8 @@ struct ReviewView: View {
     }
 
     private var summaryText: String {
-        let count = session.plannedCount
         let retries = session.missedIDs.count
-        let summary = "\(count) word\(count == 1 ? "" : "s") reviewed"
+        let summary = "\(session.plannedCount.counted("word")) reviewed"
         return retries == 0 ? summary : "\(summary) · \(retries) \(retries == 1 ? "retry" : "retries")"
     }
 }

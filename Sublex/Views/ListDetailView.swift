@@ -33,7 +33,7 @@ struct ListDetailView: View {
                 if words.isEmpty {
                     if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         ContentUnavailableView("No saved words", systemImage: "bookmark",
-                            description: Text("Use the bookmark on a word to add it here."))
+                                               description: Text("Use the bookmark on a word to add it here."))
                     } else {
                         ContentUnavailableView.search(text: query)
                     }

@@ -32,10 +32,13 @@ struct JSONStore<Value: Codable> {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return Self(fileURL: directory.appendingPathComponent(name))
     }
+
+    /// A throwaway file for previews, screenshots and tests.
+    static func temporary() -> Self {
+        Self(fileURL: .temporaryDirectory.appendingPathComponent(UUID().uuidString))
+    }
 }
 
 typealias ProgressStore = JSONStore<QueueState>
-
-extension JSONStore where Value == QueueState {
-    static var `default`: Self { .applicationFile("progress.json") }
-}
+typealias ListsStore = JSONStore<ListsState>
+typealias ReviewStore = JSONStore<ReviewState>

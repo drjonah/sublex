@@ -5,6 +5,7 @@ struct SettingsView: View {
     @ObservedObject var notifications: NotificationManager
     @Environment(\.openURL) private var openURL
     @State private var requesting = false
+    @State private var showAchievements = false
 
     private var remindersOn: Bool {
         notifications.isAuthorized && model.settings.remindersEnabled != false
@@ -13,11 +14,7 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section("Daily word") {
-                DatePicker("Daily time", selection: Binding(get: { model.settings.dropTimeDate },
-                                                           set: model.setDropTime), displayedComponents: .hourAndMinute)
-                Picker("Word mix", selection: Binding(get: { model.settings.wordMix }, set: model.setWordMix)) {
-                    ForEach(WordMix.allCases) { Text($0.title).tag($0) }
-                }
+                DatePicker("Daily time", selection: model.binding(\.dropTimeDate), displayedComponents: .hourAndMinute)
             }
             Section("Reminders") {
                 if notifications.authorizationStatus == .denied {
@@ -29,8 +26,7 @@ struct SettingsView: View {
                         .disabled(requesting)
                 }
                 if remindersOn {
-                    Picker("Frequency", selection: Binding(get: { model.settings.nudgeIntensity },
-                                                           set: model.setNudgeIntensity)) {
+                    Picker("Frequency", selection: model.binding(\.nudgeIntensity)) {
                         ForEach(NudgeIntensity.allCases) { Text($0.title).tag($0) }
                     }
                     NavigationLink {
@@ -41,7 +37,45 @@ struct SettingsView: View {
                 }
             }
             Section {
-                Picker("Theme", selection: Binding(get: { model.settings.appearance }, set: model.setAppearance)) {
+                Toggle("Dynamic Island", isOn: model.binding(\.showsDynamicIsland))
+                if model.settings.showsDynamicIsland && !model.areLiveActivitiesEnabled {
+                    Text("Allow Live Activities for Sublex in iOS Settings.")
+                } else if model.settings.showsDynamicIsland, model.today != nil, !model.isLearned {
+                    Button("Pin today's word to Dynamic Island") {
+                        model.pinTodayToDynamicIsland()
+                    }
+                }
+            } header: {
+                Text("Live Activities")
+            } footer: {
+                Text("Shows the word on the Lock Screen and, where available, the Dynamic Island for up to eight hours or until learned.")
+            }
+            Section {
+                Toggle("Game Center", isOn: model.binding(\.usesGameCenter))
+                if model.settings.usesGameCenter {
+                    if model.isGameCenterAuthenticated {
+                        Button("Achievements") { showAchievements = true }
+                    } else {
+                        LabeledContent("Achievements", value: "Signed out")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            } header: {
+                Text("Achievements")
+            } footer: {
+                Text("Reports streaks, learned words, and a perfect five-card review. Turn Game Center off to hide banners.")
+            }
+            Section {
+                LabeledContent("iCloud Sync", value: model.cloudSyncStatus.label)
+                Button("Sync now") {
+                    Task { await model.syncCloudNow() }
+                }
+                .disabled(model.cloudSyncStatus == .syncing)
+            } footer: {
+                Text("Streaks, history, and lists stay in your private iCloud database. No Sublex account is required.")
+            }
+            Section {
+                Picker("Theme", selection: model.binding(\.appearance)) {
                     ForEach(AppearanceMode.allCases) { Text($0.rawValue.capitalized).tag($0) }
                 }
                 Picker("Pronunciation", selection: $model.pronunciationStyle) {
@@ -50,10 +84,16 @@ struct SettingsView: View {
                 }
                 Toggle("Show definition on widget", isOn: Binding(
                     get: { model.settings.widgetDisplay == .wordAndDefinition },
-                    set: { model.setWidgetDisplay($0 ? .wordAndDefinition : .wordOnly) }
+                    set: { shown in model.updateSettings { $0.widgetDisplay = shown ? .wordAndDefinition : .wordOnly } }
                 ))
             } header: {
                 Text("Appearance")
+            }
+            Section {
+                Link("Privacy Policy", destination: URL(string: "https://drjonah.github.io/sublex/privacy.html")!)
+                Link("GitHub", destination: URL(string: "https://github.com/drjonah/sublex")!)
+            } header: {
+                Text("About")
             } footer: {
                 Text(AppVersion.label()).frame(maxWidth: .infinity).padding(.top, 20)
             }
@@ -61,7 +101,13 @@ struct SettingsView: View {
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
-        .task { await notifications.refreshStatus() }
+        .task {
+            await notifications.refreshStatus()
+            model.authenticateGameCenter()
+        }
+        .sheet(isPresented: $showAchievements) {
+            GameCenterAchievementsSheet()
+        }
     }
 
     private var quietLabel: String {
@@ -90,12 +136,8 @@ private struct QuietHoursView: View {
     var body: some View {
         Form {
             Section {
-                DatePicker("From", selection: Binding(get: { model.settings.quietStartDate },
-                    set: { model.setQuietHours(start: $0, end: model.settings.quietEndDate) }),
-                    displayedComponents: .hourAndMinute)
-                DatePicker("Until", selection: Binding(get: { model.settings.quietEndDate },
-                    set: { model.setQuietHours(start: model.settings.quietStartDate, end: $0) }),
-                    displayedComponents: .hourAndMinute)
+                DatePicker("From", selection: model.binding(\.quietStartDate), displayedComponents: .hourAndMinute)
+                DatePicker("Until", selection: model.binding(\.quietEndDate), displayedComponents: .hourAndMinute)
             } footer: {
                 Text("Reminders are silent during these hours. Set both times to the same value to turn quiet hours off.")
             }

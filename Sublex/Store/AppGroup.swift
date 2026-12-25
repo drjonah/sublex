@@ -5,12 +5,9 @@ import Foundation
 enum AppGroup {
     static let identifier = "group.com.drjonah.sublex"
 
-    static var isAvailable: Bool {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier) != nil
-    }
-
     static var defaults: UserDefaults {
-        if isAvailable, let suite = UserDefaults(suiteName: identifier) {
+        if FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier) != nil,
+           let suite = UserDefaults(suiteName: identifier) {
             return suite
         }
         return .standard

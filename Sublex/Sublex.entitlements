@@ -6,5 +6,15 @@
     <array>
         <string>group.com.drjonah.sublex</string>
     </array>
+    <key>com.apple.developer.icloud-services</key>
+    <array>
+        <string>CloudKit</string>
+    </array>
+    <key>com.apple.developer.icloud-container-identifiers</key>
+    <array>
+        <string>iCloud.app.sublex.Sublex</string>
+    </array>
+    <key>com.apple.developer.game-center</key>
+    <true/>
 </dict>
 </plist>

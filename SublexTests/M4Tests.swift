@@ -93,7 +93,6 @@ final class ReviewSessionTests: XCTestCase {
             session.gotIt(records: &records, now: date(day))
         }
         XCTAssertTrue(session.isComplete)
-        XCTAssertEqual(session.completedIDs.count, 3)
         XCTAssertEqual(records.count, 3)
         XCTAssertEqual(session.progress, 1)
     }
@@ -116,7 +115,7 @@ final class ArchiveSearchFilterTests: XCTestCase {
         "eschew": Word(id: "eschew", word: "eschew", phonetic: "", partOfSpeech: "v.", category: .vocab,
                        definition: "Deliberately avoid using; abstain from.", example: "e", links: []),
         "sonder": Word(id: "sonder", word: "sonder", phonetic: "", partOfSpeech: "n.", category: .vocab,
-                      definition: "The realization that each passerby has a life as vivid as your own.", example: "e", links: [])
+                       definition: "The realization that each passerby has a life as vivid as your own.", example: "e", links: [])
     ]
 
     func date(_ day: Int, month: Int = 12) -> Date {
@@ -133,14 +132,9 @@ final class ArchiveSearchFilterTests: XCTestCase {
     }
 
     func entries(query: String = "", filter: HistoryFilter = .all, now: Date? = nil) -> [String] {
-        HistoryBank.entries(
-            learned: learned,
-            words: catalog,
-            query: query,
-            filter: filter,
-            now: now ?? date(21),
-            calendar: calendar
-        ).map(\.word.id)
+        HistoryBank(learned: learned, words: catalog, calendar: calendar)
+            .results(query: query, filter: filter, now: now ?? date(21))
+            .map(\.word.id)
     }
 
     func testSearchMatchesWordDefinitionPartOfSpeechAndDate() {
@@ -170,7 +164,7 @@ final class ArchiveSearchFilterTests: XCTestCase {
 }
 
 final class LockScreenSnapshotTests: XCTestCase {
-    func testLockScreenCopyUsesWordAndConciseDefinition() {
+    func testLockScreenUsesConciseDefinition() {
         let snapshot = WidgetSnapshot(
             word: "laconic",
             partOfSpeech: "adj.",
@@ -179,8 +173,6 @@ final class LockScreenSnapshotTests: XCTestCase {
             display: .wordAndDefinition,
             updatedAt: Date(timeIntervalSince1970: 0)
         )
-        XCTAssertEqual(snapshot.lockScreenInlineText, "laconic")
-        XCTAssertEqual(snapshot.lockScreenWord, "laconic")
         XCTAssertEqual(snapshot.lockScreenDefinition, "Using very few words; brief and to the point.")
     }
 
@@ -194,7 +186,6 @@ final class LockScreenSnapshotTests: XCTestCase {
             display: .wordAndDefinition,
             updatedAt: Date(timeIntervalSince1970: 0)
         )
-        XCTAssertEqual(snapshot.lockScreenInlineText, "mellifluous")
         XCTAssertTrue(snapshot.lockScreenDefinition.hasSuffix("…"))
         XCTAssertLessThanOrEqual(snapshot.lockScreenDefinition.count, 72)
     }
@@ -234,19 +225,12 @@ final class DemoSeedAndListCatalogTests: XCTestCase {
     }
 
     @MainActor
-    func testSeedAndResetLocalData() {
+    func testSeedDemoHistory() {
         let words = WordFeed.bundled(in: Bundle(for: AppModel.self))
-        let progress = ProgressStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json"))
-        let lists = ListsStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json"))
-        let reviews = ReviewStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json"))
-        let model = AppModel(words: words, store: progress, listsStore: lists, reviewStore: reviews)
+        let model = AppModel(words: words, store: .temporary())
         model.seedTwoWeeksOfDemoHistory()
         XCTAssertEqual(model.state.learned.count, 14)
         XCTAssertFalse(model.lists.isEmpty)
-        model.resetLocalData()
-        XCTAssertTrue(model.state.learned.isEmpty)
-        XCTAssertTrue(model.lists.isEmpty)
-        XCTAssertTrue(model.reviewRecords.isEmpty)
         XCTAssertNotNil(model.today)
     }
 }
@@ -273,24 +257,17 @@ final class RefinementTests: XCTestCase {
         }
     }
 
-    func testMixedYearAndFilteredMisses() {
+    func testSharedYearAndMisses() {
         var engine = QueueEngine(calendar: calendar)
         let catalog = words
         engine.register(catalog)
         var state = engine.seeded(words: catalog, now: date(1, 1, 8))
-        let order = [state.currentID!] + state.unseen
-        XCTAssertEqual(Set(order).count, catalog.count)
-        for start in stride(from: 0, to: order.count - 7, by: 7) {
-            let categories = Set(order[start..<(start + 7)].compactMap { engine.catalog[$0] })
-            XCTAssertEqual(categories.count, 2)
-        }
-        engine.mix = .culture
-        state = engine.seeded(words: catalog, now: date(1, 1, 8))
+        XCTAssertEqual(state.currentID, engine.sharedWordID(on: date(1, 1, 0)))
         let first = state.currentID!
         engine.rollover(&state, now: date(1, 2, 8))
         XCTAssertNotEqual(state.currentID, first)
-        XCTAssertTrue(state.unseen.contains(first))
-        XCTAssertEqual(engine.catalog[state.currentID!], .culture)
+        XCTAssertEqual(state.missed?[first], date(1, 1, 7))
+        XCTAssertEqual(state.currentID, engine.sharedWordID(on: date(1, 2, 0)))
     }
 
     func testForecastAndRemindersAgreeAcrossMissedDaysAndDST() {
@@ -308,7 +285,8 @@ final class RefinementTests: XCTestCase {
         let reminders = NudgeScheduler.reminders(for: timeline, settings: .default, now: start, calendar: calendar)
         XCTAssertEqual(reminders.first?.date, date(3, 7, 7))
         XCTAssertEqual(reminders.first?.body, timeline[1].word)
-        XCTAssertFalse(reminders.contains { NudgeScheduler.isInQuietHours($0.date, quietHours: .default, calendar: calendar) })
+        let quiet = AppSettings.default.quietHours
+        XCTAssertFalse(reminders.contains { NudgeScheduler.isInQuietHours($0.date, quietHours: quiet, calendar: calendar) })
         XCTAssertLessThanOrEqual(reminders.count, 60)
         engine.rollover(&state, now: date(3, 13, 9))
         XCTAssertEqual(lookup[state.currentID!]?.word, timeline[7].word)
@@ -323,13 +301,11 @@ final class RefinementTests: XCTestCase {
         let model = AppModel(words: words, store: ProgressStore(fileURL: url),
                              engine: QueueEngine(calendar: calendar), clock: { now })
         let first = model.today
-        model.setWordMix(.culture)
         now = date(1, 3, 6, 59)
         model.refresh()
         XCTAssertEqual(model.today, first)
         now = date(1, 3, 7)
         model.refresh()
-        XCTAssertEqual(model.today?.category, .culture)
         XCTAssertNotEqual(model.today, first)
         XCTAssertEqual(model.history(filter: .missed).first?.word, first)
         model.learn()
@@ -356,12 +332,15 @@ final class RefinementTests: XCTestCase {
         let extra = catalog.last!
         try JSONEncoder().encode([extra]).write(to: cache)
         let store = ProgressStore(fileURL: url)
-        let now = Date()
+        let now = date(12, 24, 9)
         store.save(QueueState(learned: [extra.id: now, "missing": now], currentID: extra.id))
-        let model = AppModel(words: Array(catalog.dropLast()), store: store, sync: sync)
-        XCTAssertEqual(model.today, extra)
+        let model = AppModel(words: Array(catalog.dropLast()), store: store,
+                             engine: QueueEngine(calendar: calendar), sync: sync, clock: { now })
+        // A legacy assignment cannot override the shared date. Its cached content still belongs in Archive.
+        XCTAssertEqual(model.today?.id, "ubiquitous")
+        XCTAssertEqual(model.words[extra.id], extra)
         XCTAssertEqual(model.makeReviewSession().queue, [extra.id])
-        XCTAssertEqual(model.history().count, 1)
+        XCTAssertEqual(model.history().map(\.word), [extra])
     }
 
     func testReviewRetriesOnlyOncePerWord() {
@@ -370,7 +349,7 @@ final class RefinementTests: XCTestCase {
         for _ in 0..<4 {
             session.reveal()
             session.forgot(records: &records)
-            XCTAssertEqual(session.total, 2)
+            XCTAssertEqual(session.plannedCount, 2)
         }
         XCTAssertTrue(session.isComplete)
         XCTAssertEqual(session.progress, 1)
@@ -397,10 +376,10 @@ final class RefinementTests: XCTestCase {
 
     func testLegacyPreferencesStillDecode() throws {
         var settings = AppSettings.default
-        settings.wordMix = .culture
         settings.dropHour = 9
         let data = try JSONEncoder().encode(settings)
-        XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("remindersEnabled"))
+        let json = try XCTUnwrap(String(bytes: data, encoding: .utf8))
+        XCTAssertFalse(json.contains("remindersEnabled"))
         XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: data), settings)
     }
 }
@@ -461,7 +440,8 @@ extension RefinementTests {
         let store = ProgressStore(fileURL: url)
         var now = date(1, 1, 9)
         let catalog = Array(words.prefix(4))
-        let engine = QueueEngine(calendar: calendar)
+        var engine = QueueEngine(calendar: calendar)
+        engine.register(catalog)
         let model = AppModel(words: catalog, store: store, engine: engine, clock: { now })
         model.learn()
         now = date(1, 2, 7)
@@ -489,21 +469,20 @@ extension RefinementTests {
         XCTAssertEqual(reopened.streak, 1)
         now = date(1, 5, 7)
         reopened.refresh()
-        XCTAssertEqual(reopened.today, missed)
-        reopened.learn()
-        XCTAssertTrue(reopened.history(filter: .missed).isEmpty)
-        XCTAssertEqual(reopened.history().filter { $0.id == missed.id }.count, 1)
+        XCTAssertNotEqual(reopened.today, missed)
+        XCTAssertEqual(reopened.history(filter: .missed).map(\.id), [missed.id])
+        XCTAssertEqual(reopened.today?.id, engine.sharedWordID(on: date(1, 5, 0)))
     }
 
     func testEachMissIsDatedAcrossDaylightSavingTime() {
-        let engine = QueueEngine(calendar: calendar)
+        var engine = QueueEngine(calendar: calendar)
         let catalog = Array(words.prefix(8))
         var state = engine.seeded(words: catalog, now: date(3, 7, 9))
         engine.rollover(&state, now: date(3, 10, 9))
-        XCTAssertEqual(state.missed?[catalog[0].id], date(3, 7, 7))
-        XCTAssertEqual(state.missed?[catalog[1].id], date(3, 8, 7))
-        XCTAssertEqual(state.missed?[catalog[2].id], date(3, 9, 7))
-        XCTAssertEqual(state.currentID, catalog[3].id)
+        XCTAssertEqual(state.missed?[engine.sharedWordID(on: date(3, 7, 0))!], date(3, 7, 7))
+        XCTAssertEqual(state.missed?[engine.sharedWordID(on: date(3, 8, 0))!], date(3, 8, 7))
+        XCTAssertEqual(state.missed?[engine.sharedWordID(on: date(3, 9, 0))!], date(3, 9, 7))
+        XCTAssertEqual(state.currentID, engine.sharedWordID(on: date(3, 10, 0)))
     }
 
     func testLegacyStreakBackfillUsesDropDays() throws {

@@ -19,9 +19,19 @@ final class AppModel {
     private var engine: QueueEngine
     private let clock: () -> Date
     private let sync: FeedSync?
+    private let cloudSync: CloudSyncEngine?
     private let notifications: NotificationManager?
+    private var scheduledActivityDrop: Date?
+    private let liveActivities: LiveActivitySyncing?
+    private let gameCenter: GameCenterReporting?
     private(set) var loadFailed = false
+    private(set) var isGameCenterAuthenticated = false
     var saveFailed = false
+    private(set) var cloudSyncStatus: CloudSyncStatus = .unavailable
+    private var cloudTombstones: [CloudListTombstone] = []
+    private var cloudSyncTask: Task<Void, Never>?
+    private var applyingCloudState = false
+    private var syncRequested = false
     private var savedIDs = Set<String>()
     private var historyBank = HistoryBank(learned: [:], words: [:])
     private var timeline = [WidgetSnapshot]()
@@ -29,12 +39,14 @@ final class AppModel {
     private(set) var date: Date
 
     init(words: [Word], store: ProgressStore, engine: QueueEngine = QueueEngine(),
-         listsStore: ListsStore = ListsStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("unused-lists-\(UUID().uuidString).json")),
-         settingsStore: SettingsStore = SettingsStore(defaults: UserDefaults(suiteName: "app.sublex.isolated.\(UUID().uuidString)") ?? .standard),
-         widgetStore: WidgetSnapshotStore = WidgetSnapshotStore(defaults: UserDefaults(suiteName: "app.sublex.widget.\(UUID().uuidString)") ?? .standard),
-         reviewStore: ReviewStore = ReviewStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("unused-review-\(UUID().uuidString).json")),
+         listsStore: ListsStore = .temporary(),
+         settingsStore: SettingsStore = SettingsStore(defaults: AppModel.isolatedDefaults()),
+         widgetStore: WidgetSnapshotStore = WidgetSnapshotStore(defaults: AppModel.isolatedDefaults()),
+         reviewStore: ReviewStore = .temporary(),
          notifications: NotificationManager? = nil,
-         sync: FeedSync? = nil, clock: @escaping () -> Date = Date.init) {
+         liveActivities: LiveActivitySyncing? = nil,
+         sync: FeedSync? = nil, cloudSync: CloudSyncEngine? = nil,
+         gameCenter: GameCenterReporting? = nil, clock: @escaping () -> Date = Date.init) {
         let now = clock()
         let catalog = WordFeed.merging(words, with: sync?.cached() ?? [])
         self.catalog = catalog
@@ -44,13 +56,14 @@ final class AppModel {
         self.widgetStore = widgetStore
         self.reviewStore = reviewStore
         self.notifications = notifications
+        self.liveActivities = liveActivities
+        self.gameCenter = gameCenter
         self.clock = clock
         self.sync = sync
+        self.cloudSync = cloudSync
         self.words = Dictionary(uniqueKeysWithValues: catalog.map { ($0.id, $0) })
         var engine = engine
-        engine.register(catalog)
         let settings = settingsStore.load()
-        engine.mix = settings.wordMix
         engine.dropTime = settings.dropTimeInterval
         self.engine = engine
         self.settings = settings
@@ -61,13 +74,15 @@ final class AppModel {
         state = QueueState()
         do {
             guard !catalog.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
-            lists = try listsStore.read()?.lists ?? []
+            let storedLists = try listsStore.read()
+            lists = storedLists?.lists ?? []
+            cloudTombstones = storedLists?.tombstones ?? []
             reviewRecords = try reviewStore.read()?.records ?? [:]
             let previous = try store.read()
-            var current = previous ?? engine.seeded(words: catalog, now: now)
-            engine.appendNew(catalog, to: &current)
-            engine.rollover(&current, now: now)
-            engine.fillVacancy(&current)
+            var current = previous ?? QueueState()
+            self.engine.register(catalog)
+            self.engine.rollover(&current, now: now)
+            self.engine.reconcile(&current)
             state = current
             savedIDs = Set(lists.flatMap(\.wordIDs))
             rebuildHistory()
@@ -79,6 +94,11 @@ final class AppModel {
         }
     }
 
+    /// Keeps tests and screenshots away from the user's preferences.
+    nonisolated static func isolatedDefaults() -> UserDefaults {
+        UserDefaults(suiteName: "app.sublex.isolated.\(UUID().uuidString)") ?? .standard
+    }
+
     var today: Word? { state.currentID.flatMap { words[$0] } }
     var isLearned: Bool { state.isCurrentLearned }
     var streak: Int { state.streak }
@@ -87,7 +107,9 @@ final class AppModel {
 
     func learn() {
         guard clock() < nextDrop else { refresh(); return }
-        mutate { engine.learn(&$0, now: clock()) }
+        if mutate({ engine.learn(&$0, now: clock()) }) {
+            reportAchievements()
+        }
     }
 
     func refresh(calendarChanged: Bool = false) {
@@ -99,20 +121,24 @@ final class AppModel {
         }
         nextDrop = engine.nextDrop(after: date)
         if !mutate({ engine.rollover(&$0, now: date) }) {
-            if calendarChanged { updateTimeline() }
-            else { syncNotifications() }
+            if calendarChanged {
+                updateTimeline()
+            } else {
+                syncNotifications()
+            }
         }
     }
 
     func syncFeed() async {
         guard !loadFailed, let sync else { return }
-        let additions = await sync.fetch(now: clock()).filter { words[$0.id] == nil }
-        guard !additions.isEmpty else { return }
-        catalog += additions
-        for word in additions { words[word.id] = word }
-        engine.register(additions)
+        let remote = await sync.fetch(now: clock())
+        guard !remote.isEmpty else { return }
+        let merged = WordFeed.merging(catalog, with: remote)
+        guard merged != catalog else { return }
+        catalog = merged
+        words = Dictionary(uniqueKeysWithValues: catalog.map { ($0.id, $0) })
         rebuildHistory()
-        if !mutate({ engine.appendNew(additions, to: &$0) }) { updateTimeline() }
+        if !mutate({ engine.appendNew(catalog, to: &$0) }) { updateTimeline() }
     }
 
     private func rebuildHistory() {
@@ -134,6 +160,12 @@ final class AppModel {
         persistReviews()
     }
 
+    func completeReviewSession(_ session: ReviewSession) {
+        guard session.isPerfectFiveCardSession else { return }
+        mutate { $0.perfectReviewCount = ($0.perfectReviewCount ?? 0) + 1 }
+        reportAchievements()
+    }
+
     // MARK: Lists
 
     func isSaved(_ wordID: String) -> Bool {
@@ -144,7 +176,8 @@ final class AppModel {
     func createList(named name: String) -> WordList? {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
-        let list = WordList(name: trimmed, createdAt: clock())
+        let now = clock()
+        let list = WordList(name: trimmed, createdAt: now, updatedAt: now)
         lists.append(list)
         persistLists()
         return list
@@ -154,33 +187,40 @@ final class AppModel {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let index = lists.firstIndex(where: { $0.id == id }) else { return }
         lists[index].name = trimmed
+        let now = clock()
+        lists[index].updatedAt = now
+        lists[index].renamedAt = now
         persistLists()
     }
 
     func deleteList(_ id: UUID) {
         lists.removeAll { $0.id == id }
+        cloudTombstones.removeAll { $0.listID == id }
+        cloudTombstones.append(CloudListTombstone(listID: id, deletedAt: clock()))
         persistLists()
     }
 
     func addWord(_ wordID: String, to listID: UUID) {
-        guard words[wordID] != nil, let index = lists.firstIndex(where: { $0.id == listID }) else { return }
-        guard !lists[index].wordIDs.contains(wordID) else { return }
-        lists[index].wordIDs.append(wordID)
-        persistLists()
+        guard words[wordID] != nil else { return }
+        setWord(wordID, in: listID, saved: true)
     }
 
     func removeWord(_ wordID: String, from listID: UUID) {
-        guard let index = lists.firstIndex(where: { $0.id == listID }) else { return }
-        lists[index].wordIDs.removeAll { $0 == wordID }
-        persistLists()
+        setWord(wordID, in: listID, saved: false)
     }
 
-    func toggleWord(_ wordID: String, in listID: UUID) {
-        if lists.first(where: { $0.id == listID })?.contains(wordID) == true {
-            removeWord(wordID, from: listID)
+    private func setWord(_ wordID: String, in listID: UUID, saved: Bool) {
+        guard let index = lists.firstIndex(where: { $0.id == listID }),
+              lists[index].contains(wordID) != saved else { return }
+        if saved {
+            lists[index].wordIDs.append(wordID)
         } else {
-            addWord(wordID, to: listID)
+            lists[index].wordIDs.removeAll { $0 == wordID }
         }
+        let now = clock()
+        lists[index].updatedAt = now
+        lists[index].membershipChanges[wordID] = now
+        persistLists()
     }
 
     func words(in list: WordList, query: String = "") -> [Word] {
@@ -190,10 +230,6 @@ final class AppModel {
             return needle.isEmpty || word.word.localizedStandardContains(needle)
                 || word.definition.localizedStandardContains(needle) ? word : nil
         }
-    }
-
-    func sortedLists(query: String = "", sort: ListSort = .recent) -> [WordList] {
-        ListCatalog.filtered(lists, query: query, sort: sort)
     }
 
     // MARK: Settings
@@ -209,39 +245,19 @@ final class AppModel {
         apply(next)
     }
 
-    func setAppearance(_ mode: AppearanceMode) {
-        updateSettings { $0.appearance = mode }
-    }
-
-    func setDropTime(_ date: Date) {
-        let comps = Calendar.current.dateComponents([.hour, .minute], from: date)
-        updateSettings {
-            $0.dropHour = comps.hour ?? 7
-            $0.dropMinute = comps.minute ?? 0
+    /// A control's two-way connection to one preference.
+    func binding<Value>(_ setting: WritableKeyPath<AppSettings, Value>) -> Binding<Value> {
+        Binding { self.settings[keyPath: setting] } set: { value in
+            self.updateSettings { $0[keyPath: setting] = value }
         }
     }
 
-    func setWordMix(_ mix: WordMix) {
-        updateSettings { $0.wordMix = mix }
+    var areLiveActivitiesEnabled: Bool {
+        liveActivities?.areActivitiesEnabled ?? false
     }
 
-    func setNudgeIntensity(_ intensity: NudgeIntensity) {
-        updateSettings { $0.nudgeIntensity = intensity }
-    }
-
-    func setQuietHours(start: Date, end: Date) {
-        let startComps = Calendar.current.dateComponents([.hour, .minute], from: start)
-        let endComps = Calendar.current.dateComponents([.hour, .minute], from: end)
-        updateSettings {
-            $0.quietStartHour = startComps.hour ?? 22
-            $0.quietStartMinute = startComps.minute ?? 0
-            $0.quietEndHour = endComps.hour ?? 7
-            $0.quietEndMinute = endComps.minute ?? 0
-        }
-    }
-
-    func setWidgetDisplay(_ display: WidgetDisplay) {
-        updateSettings { $0.widgetDisplay = display }
+    func pinTodayToDynamicIsland() {
+        syncLiveActivity(pin: true)
     }
 
     #if DEBUG
@@ -251,21 +267,9 @@ final class AppModel {
         let fixture = DemoSeed.twoWeekFixture(words: catalog, now: clock())
         state = fixture.state
         lists = fixture.lists
-        reviewRecords = fixture.reviews
         rebuildHistory()
         persist()
         persistLists()
-        persistReviews()
-    }
-
-    func resetLocalData() {
-        lists = []
-        reviewRecords = [:]
-        state = engine.seeded(words: catalog, now: clock())
-        rebuildHistory()
-        persist()
-        persistLists()
-        persistReviews()
     }
 
     #endif
@@ -275,23 +279,24 @@ final class AppModel {
         guard !loadFailed, old != next else { return }
         settings = next
         settingsStore.save(next)
-        engine.mix = next.wordMix
         engine.dropTime = next.dropTimeInterval
         let timingChanged = old.dropTimeInterval != next.dropTimeInterval
-        if timingChanged || old.wordMix != next.wordMix {
+        if timingChanged {
             date = clock()
             nextDrop = engine.nextDrop(after: date)
-            if mutate({ state in
-                engine.rollover(&state, now: date)
-                engine.fillVacancy(&state)
-            }) { return }
+            if mutate({ engine.rollover(&$0, now: date) }) { return }
         }
-        if timingChanged || old.wordMix != next.wordMix || old.widgetDisplay != next.widgetDisplay {
+        if timingChanged || old.widgetDisplay != next.widgetDisplay {
             updateTimeline()
         } else if old.nudgeIntensity != next.nudgeIntensity || old.remindersEnabled != next.remindersEnabled ||
-                    old.quietStartHour != next.quietStartHour || old.quietStartMinute != next.quietStartMinute ||
-                    old.quietEndHour != next.quietEndHour || old.quietEndMinute != next.quietEndMinute {
+                    old.quietHours != next.quietHours {
             syncNotifications()
+        }
+        if old.dynamicIslandEnabled != next.dynamicIslandEnabled {
+            syncLiveActivity(pin: next.showsDynamicIsland)
+        }
+        if next.usesGameCenter && !old.usesGameCenter {
+            authenticateGameCenter()
         }
     }
 
@@ -305,6 +310,7 @@ final class AppModel {
         state = next
         if historyChanged { rebuildHistory() }
         persist()
+        scheduleCloudSync()
         return true
     }
 
@@ -321,7 +327,8 @@ final class AppModel {
     private func persistLists() {
         guard !loadFailed else { return }
         savedIDs = Set(lists.flatMap(\.wordIDs))
-        listsStore.save(ListsState(lists: lists), onFailure: reportFailure)
+        listsStore.save(ListsState(lists: lists, tombstones: cloudTombstones), onFailure: reportFailure)
+        scheduleCloudSync()
     }
 
     private func persistReviews() {
@@ -344,6 +351,148 @@ final class AppModel {
     }
 
     func syncNotifications() {
-        notifications?.reschedule(timeline: timeline, settings: settings, now: clock())
+        rescheduleReminders()
+        syncLiveActivity()
+    }
+
+    private func rescheduleReminders() {
+        notifications?.reschedule(timeline: timeline, settings: settings, now: clock(), excluding: scheduledActivityDrop)
+    }
+
+    private func syncLiveActivity(pin: Bool = false) {
+        guard !loadFailed, let liveActivities, let day = state.currentDropDay else { return }
+        // A scheduled activity always alerts. Never bypass the user's reminder preferences.
+        let canAlert = settings.remindersEnabled == true &&
+            state.learnedDays?.contains(engine.calendar.civilDateString(for: nextDrop)) != true &&
+            !NudgeScheduler.isInQuietHours(nextDrop, quietHours: settings.quietHours, calendar: engine.calendar) &&
+            !engine.calendar.isDate(day, inSameDayAs: nextDrop)
+        let upcoming = canAlert ? engine.sharedWordID(on: nextDrop).flatMap { words[$0] } : nil
+        let request = LiveActivityRequest(
+            preferenceEnabled: settings.showsDynamicIsland,
+            word: today,
+            isLearned: isLearned,
+            date: day,
+            nextDrop: nextDrop,
+            upcomingWord: upcoming,
+            followingDrop: engine.nextDrop(after: nextDrop)
+        )
+        liveActivities.sync(request, pin: pin) { [weak self] scheduled in
+            guard let self, self.scheduledActivityDrop != scheduled else { return }
+            self.scheduledActivityDrop = scheduled
+            self.rescheduleReminders()
+        }
+    }
+}
+
+// MARK: - iCloud
+
+extension AppModel {
+    private func cloudUserState() -> CloudUserState {
+        CloudUserState(
+            learned: state.learned,
+            missed: state.missed ?? [:],
+            skipped: state.skipped,
+            currentStreak: state.streak,
+            bestStreak: bestStreak,
+            lastLearnedDropDay: state.lastLearnedDropDay,
+            learnedDays: state.learnedDays,
+            lists: lists,
+            tombstones: cloudTombstones
+        ).normalized()
+    }
+
+    func syncCloudNow() async {
+        guard !loadFailed, let cloudSync else { return }
+        guard cloudSyncStatus != .syncing else {
+            syncRequested = true
+            return
+        }
+        cloudSyncTask?.cancel()
+        cloudSyncTask = nil
+        cloudSyncStatus = .syncing
+        repeat {
+            syncRequested = false
+            let local = cloudUserState()
+            let merger = CloudStateMerger(calendar: engine.calendar, dropTime: engine.dropTime)
+            // Moving today's time later must not undo credit already earned.
+            let effectiveNow = max(clock(), state.currentDropDay.map(engine.drop(on:)) ?? .distantPast)
+            let result = await cloudSync.sync(local: local, now: effectiveNow, merger: merger)
+            // A user may have edited a list or learned a word while suspended.
+            // Never apply a response over an updated local snapshot.
+            if local != cloudUserState() || engine.dropTime != merger.dropTime || engine.calendar != merger.calendar {
+                syncRequested = true
+            }
+            if Task.isCancelled {
+                cloudSyncStatus = .unavailable
+                scheduleCloudSync()
+                return
+            }
+            if !syncRequested {
+                if result.didChangeLocal { applyCloudUserState(result.state) }
+                cloudSyncStatus = result.status
+            }
+        } while syncRequested
+    }
+
+    private func scheduleCloudSync() {
+        guard cloudSync != nil, !loadFailed, !applyingCloudState else { return }
+        cloudSyncTask?.cancel()
+        cloudSyncTask = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(1.5)) } catch { return }
+            self?.cloudSyncTask = nil
+            await self?.syncCloudNow()
+        }
+    }
+
+    private func applyCloudUserState(_ cloud: CloudUserState) {
+        applyingCloudState = true
+        defer { applyingCloudState = false }
+        var next = state
+        next.learned = cloud.learned
+        next.learnedDays = cloud.learnedDays
+        next.missed = cloud.missed
+        next.skipped = cloud.skipped
+        next.streak = cloud.currentStreak
+        next.bestStreak = cloud.bestStreak
+        next.lastLearnedDropDay = cloud.lastLearnedDropDay
+        if next != state {
+            state = next
+            rebuildHistory()
+            persist()
+        }
+        let mergedLists = cloud.lists.sorted { $0.createdAt < $1.createdAt }
+        if mergedLists != lists || cloud.tombstones != cloudTombstones {
+            lists = mergedLists
+            cloudTombstones = cloud.tombstones
+            persistLists()
+        }
+        reportAchievements()
+    }
+}
+
+// MARK: - Game Center
+
+extension AppModel {
+    func authenticateGameCenter() {
+        guard settings.usesGameCenter, let gameCenter else { return }
+        gameCenter.authenticate { [weak self] in
+            guard let self else { return }
+            self.isGameCenterAuthenticated = gameCenter.isAuthenticated
+            if self.isGameCenterAuthenticated {
+                self.reportAchievements()
+            }
+        }
+    }
+
+    func reportAchievements() {
+        guard settings.usesGameCenter, let gameCenter, gameCenter.isAuthenticated else { return }
+        isGameCenterAuthenticated = true
+        gameCenter.report(
+            AchievementEvaluator.allProgress(
+                bestStreak: bestStreak,
+                learnedCount: state.learned.count,
+                perfectReviewSessions: state.perfectReviewCount ?? 0
+            )
+        )
     }
 }

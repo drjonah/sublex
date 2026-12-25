@@ -1,10 +1,10 @@
-# Sublex 1.1
+# Sublex 1.2
 
 The daily word takes priority. The app uses two native tabs, monochrome controls, and serif word headings. There are no accounts, ads, paid features or voice playback.
 
 ## Today
 
-Show the word, phonetic spelling, part of speech or culture label, definition, example and links. Support native sharing and saving to multiple lists. The daily time defaults to 7 AM. Mark as learned logs the word, updates the streak and stops its reminders. Today keeps the same word until the next daily drop, even if you change the word mix.
+Show the word, phonetic spelling, part of speech or culture label, definition, example and links. Support native sharing and saving to multiple lists. The daily time defaults to 7 AM. Mark as learned logs the word, updates the streak and stops its reminders. Today keeps the same word until the next daily drop.
 
 The flame opens the current and best streaks. A full missed day resets the current streak at the next scheduled drop. Missed words remain available for later rotation.
 
@@ -18,6 +18,8 @@ The stacked-card action appears after learning a word. Each session selects up t
 
 ## Settings and widgets
 
-Use native controls for daily time, word mix, reminders, theme and widget definition visibility. Ask for permission when enabling notifications. Show frequency and quiet hours only while enabled. The default quiet period runs from 10 PM to 7 AM. A notification or widget opens Today.
+Use native controls for daily time, reminders, theme and widget definition visibility. Ask for permission when enabling notifications. Show frequency and quiet hours only while enabled. The default quiet period runs from 10 PM to 7 AM. A notification or widget opens Today.
+
+Game Center is on by default. Settings can turn it off to hide achievement banners. When the player is signed in, Achievements opens Apple’s Game Center list. Progress covers 7-, 30- and 100-day streaks, 10, 50, 100 and 365 learned words, and one perfect five-card flashcard session.
 
 Home Screen widgets support small and medium sizes. Lock Screen widgets support rectangular and inline sizes. Inline always shows the word alone.

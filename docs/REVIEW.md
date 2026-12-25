@@ -1,4 +1,4 @@
-# Running Sublex 1.1
+# Running Sublex 1.2
 
 Open `Sublex.xcodeproj` in Xcode 26 or later. For an iPhone, select your signing team for both Sublex and SublexWidgetExtension. Verify both targets have access to the App Group `group.com.drjonah.sublex`. A simulator build without a shared container cannot verify cross-process widget data.
 
@@ -14,7 +14,7 @@ The normal scheme starts on Today. For isolated Debug previews enable one of `-s
 
 ## Device walkthrough
 
-1. Verify a first launch works offline without a permission prompt. Change the word mix, confirm Today stays the same, then mark it learned. Reopen to confirm it stayed learned.
+1. Verify a first launch works offline without a permission prompt. Compare Today on two devices after the same local drop, then mark it learned. Reopen to confirm it stayed learned.
 2. Tap the flame for both streaks. Leave a word unlearned through a daily change. Check History for a missed entry and confirm the streak reset. Check the learned-only flashcard selection.
 3. In Archive, search by month, part of speech, definition and word. Try the Missed filter. Open a word, save it in two lists, remove it from one and verify the bookmark stays filled. Search for a word and a fragment of its definition within a list. Verify clearing the search restores all entries. Check list deletion.
 4. Tap the stacked cards. Try a short drag and confirm the card returns. Swipe right past halfway without revealing. Tap the next card to reveal, then swipe left past halfway for Again. Verify the rating actions with VoiceOver. A missed card returns once. Verify completion and close.
@@ -22,10 +22,11 @@ The normal scheme starts on Today. For isolated Debug previews enable one of `-s
 6. Check Home Screen small and medium and Lock Screen inline and rectangular. Toggle definition visibility. Open a widget while Archive is active and confirm Today appears.
 7. Repeat navigation in both themes with larger text and Reduce Motion. Check on a smaller screen that the actions remain reachable by scrolling.
 8. In Archive → Settings → Pronunciation, switch between Simple and IPA. Compare Today, Archive details, flashcards and shared text. Relaunch and check that the choice persists. At large text sizes the pronunciation should wrap without losing the part of speech.
+9. On a signed device with Game Center enabled for the App ID, open Archive → Settings. Confirm Game Center is on, Achievements opens Apple’s list when signed in, and turning Game Center off hides the row. Learn words and finish a 5/5 flashcard session with no Again ratings, then check that matching achievements update.
 
 ## Extending the catalog
 
-Append an entry to `data/words.json` with a stable unique ID, word, phonetic spelling, part of speech, category, definition, example and at least one named HTTPS link. Categories are `vocab` and `culture`. Set the part of speech to `CULTURE` for the latter. Run the tests after editing. Installed copies can retrieve additions after they reach the configured main-branch feed.
+Keep the first 365 IDs in order. Give each new entry a unique future `date` in YYYY-MM-DD format. Append an entry to `data/words.json` with a stable unique ID, word, phonetic spelling, part of speech, category, definition, example and at least one named HTTPS link. Categories are `vocab` and `culture`. Set the part of speech to `CULTURE` for the latter. Run the tests after editing. Installed copies can retrieve additions after they reach the configured main-branch feed.
 
 Give each entry two readings for the same US pronunciation. Check the intended sense and part of speech against [CMUdict](https://github.com/cmusphinx/cmudict) or the [Cambridge US pronunciation guide](https://dictionary.cambridge.org/pronunciation/english/). Some words have several accepted pronunciations.
 
@@ -35,3 +36,20 @@ Give each entry two readings for the same US pronunciation. Check the intended s
 The bundle takes precedence over cached additions. Ship a new app build to correct a bundled word and keep its ID unchanged so existing progress and lists still resolve.
 
 When changing target configuration, keep `project.yml` and the checked-in Xcode project in sync. XcodeGen can regenerate the project with `xcodegen generate`.
+
+## Game Center
+
+Enable the Game Center capability on App ID `app.sublex.Sublex`. Do not add `gamekit` to `UIRequiredDeviceCapabilities`. In App Store Connect, turn Game Center on for the app and create these achievements with the exact IDs:
+
+| ID | Title | Goal |
+| --- | --- | --- |
+| `sublex.streak.7` | First Week | 7-day streak |
+| `sublex.streak.30` | Monthly Habit | 30-day streak |
+| `sublex.streak.100` | Centurion | 100-day streak |
+| `sublex.words.10` | Getting Started | 10 words learned |
+| `sublex.words.50` | Lexicon | 50 words learned |
+| `sublex.words.100` | Scholar | 100 words learned |
+| `sublex.words.365` | Full Year | 365 words learned |
+| `sublex.review.perfect` | Sharp Recall | One 5/5 flashcard session with no retries |
+
+Use a Game Center sandbox account on device. Unsigned Simulator builds stay signed out and skip reporting.

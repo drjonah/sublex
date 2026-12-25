@@ -22,13 +22,11 @@ enum ListCatalog {
         let matched = needle.isEmpty ? lists : lists.filter { $0.name.lowercased().contains(needle) }
         return matched.sorted { lhs, rhs in
             switch sort {
-            case .recent:
-                if lhs.createdAt != rhs.createdAt { return lhs.createdAt > rhs.createdAt }
-                return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
-            case .name:
-                return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
-            case .wordCount:
-                if lhs.wordCount != rhs.wordCount { return lhs.wordCount > rhs.wordCount }
+            case .recent where lhs.createdAt != rhs.createdAt:
+                return lhs.createdAt > rhs.createdAt
+            case .wordCount where lhs.wordCount != rhs.wordCount:
+                return lhs.wordCount > rhs.wordCount
+            default:
                 return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
             }
         }

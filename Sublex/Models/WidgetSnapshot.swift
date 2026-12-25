@@ -1,15 +1,8 @@
 import Foundation
 
-enum WidgetDisplay: String, Codable, CaseIterable, Identifiable {
+enum WidgetDisplay: String, Codable {
     case wordAndDefinition
     case wordOnly
-    var id: String { rawValue }
-    var title: String {
-        switch self {
-        case .wordAndDefinition: return "Word + Definition"
-        case .wordOnly: return "Word only"
-        }
-    }
 }
 
 /// Home Screen widget payload written by the app and read by `SublexWidgetExtension`.
@@ -23,25 +16,9 @@ struct WidgetSnapshot: Codable, Equatable {
 
     var showsDefinition: Bool { display == .wordAndDefinition }
 
-    /// Lock Screen inline family: the word alone.
-    var lockScreenInlineText: String { word }
-
-    var lockScreenWord: String { word }
-
-    /// First sentence of the definition, capped for the rectangular Lock Screen slot.
+    /// Short definition for the rectangular Lock Screen slot.
     var lockScreenDefinition: String {
-        guard showsDefinition else { return "" }
-        let trimmed = definition.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return "" }
-        let sentence: String
-        if let end = trimmed.firstIndex(of: ".") {
-            sentence = String(trimmed[...end]).trimmingCharacters(in: .whitespacesAndNewlines)
-        } else {
-            sentence = trimmed
-        }
-        if sentence.count <= 72 { return sentence }
-        let clipped = sentence.prefix(69).trimmingCharacters(in: .whitespacesAndNewlines)
-        return clipped + "…"
+        showsDefinition ? definition.firstSentence(limit: 72) : ""
     }
 
     static let placeholder = WidgetSnapshot(

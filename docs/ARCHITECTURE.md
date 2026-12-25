@@ -4,11 +4,11 @@ The SwiftUI app uses Observation for the main model. A native TabView owns Today
 
 ## Daily schedule
 
-QueueEngine uses the configured local clock time to find a day boundary. It interleaves categories in proportion to available entries while preserving the relative order within each category. Queue order persists across launches. A category change affects future draws and leaves the assigned word in place.
+QueueEngine uses the configured local drop time and Gregorian date. A feed date pin wins. Otherwise, days since 1970-01-01 index the original 365 entries in file order. Preferences and personal history never shift the schedule.
 
-A learned word leaves rotation. Legacy skipped IDs remain excluded for compatibility. At each missed boundary the unlearned word gets a dated missed entry and moves to the back. A later miss updates that date. Learning clears the missed entry. HistoryBank indexes the union by ID, while flashcard selection only uses learned IDs that resolve in the catalog.
+A recurring word needs fresh daily credit while its original learning date stays in Archive. An unlearned word gets a dated missed entry until learned. HistoryBank indexes the union by ID, while flashcard selection only uses learned IDs that resolve in the catalog.
 
-The engine simulates every elapsed drop, so the word after a multi-day absence matches the widget forecast. The current streak resets after a missed day. Older progress files can omit the missed dates and best streak. On first load the app estimates the historical best using saved learning dates and the current daily time, preserving the recorded streak if it is longer.
+The engine simulates every elapsed drop, so the word after a multi-day absence matches the widget forecast. The current streak resets after a missed day. Credit synced from another device before the local drop applies when that date drops. After a time zone change the app keeps the assigned Gregorian date and recomputes the streak from credited dates. Older progress files can omit the missed dates and best streak. On first load the app estimates the historical best using saved learning dates and the current daily time, preserving the recorded streak if it is longer.
 
 ## Storage and updates
 
@@ -21,3 +21,13 @@ WordFeed loads bundled entries before cached additions. FeedSync fetches on acti
 App and extension share `group.com.drjonah.sublex`. The app generates a rolling 30-day forecast. WidgetSnapshotStore also accepts the old single snapshot. At the end of the forecast the widget asks the user to reopen the app. A newly saved forecast requests a widget refresh. Widget URLs and reminder taps select Today.
 
 NotificationManager serializes changes to pending requests and removes obsolete Sublex reminders. The schedule respects authorization, the app preference, quiet hours, the next daily boundary and a maximum of 60 pending reminders. Reopening refreshes the forecast. Frequency determines how many days of reminders fit.
+
+## Private iCloud sync
+
+Only the signed iPhone app uses CloudKit. The simulator, test host, screenshot fixtures and widget stay local. The app binds local progress to the first available iCloud user record ID. Sync pauses if a different account signs in, keeping local files intact.
+
+Game Center reporting stays behind `GameCenterReporting`. The live manager authenticates with `GKLocalPlayer` only when the Game Center preference is on, never presents a sign-in sheet, and leaves `GKAccessPoint` inactive. Simulator tests inject a mock and do not call GameKit. Achievement identifiers live in `SublexAchievement` and must match App Store Connect. Perfect five-card review counts persist on `QueueState` as an optional field so older progress files still decode. Review ratings and that count stay local.
+
+The app reads and saves one record in the default zone of the private database in `iCloud.app.sublex.Sublex`. The record type is `SublexSnapshot`, the record name is `snapshot-v1`, and the fields are `version` (Int64, currently 1) and `payload` (Asset containing a JSON-encoded CloudUserState). Before release, provision the app and container, create both fields in Development and deploy this schema to Production. No query indexes are needed.
+
+Saving the fetched record preserves its change tag. A conflict triggers a fresh read and merge. Other errors leave local data intact. Daily credits are Gregorian dates, separate from the first time a word was learned. List removals and per-word edits carry timestamps so offline copies can reconcile. The app stores list deletion dates in the same local file as the lists. Review ratings and preferences stay local.

@@ -18,7 +18,6 @@ struct ReviewSession: Equatable {
     private(set) var queue: [String]
     private(set) var index: Int
     private(set) var revealed: Bool
-    private(set) var completedIDs: [String]
     private(set) var missedIDs: Set<String>
     let plannedCount: Int
 
@@ -29,17 +28,19 @@ struct ReviewSession: Equatable {
 
     var isEmpty: Bool { plannedCount == 0 }
     var isComplete: Bool { !isEmpty && index >= queue.count }
-    var position: Int { min(index + 1, plannedCount) }
-    var total: Int { plannedCount }
+    /// Sharp Recall requires a full five-card deck and no Again ratings.
+    var isPerfectFiveCardSession: Bool {
+        isComplete && plannedCount == Self.defaultLimit && missedIDs.isEmpty
+    }
     var progressLabel: String {
         guard !isEmpty else { return "" }
         if index >= plannedCount && !isComplete {
             return "Retry \(index - plannedCount + 1) of \(queue.count - plannedCount)"
         }
-        return "\(position) of \(total)"
+        return "\(min(index + 1, plannedCount)) of \(plannedCount)"
     }
     var progress: Double {
-        guard total > 0 else { return 0 }
+        guard !isEmpty else { return 0 }
         if isComplete { return 1 }
         return Double(index) / Double(queue.count)
     }
@@ -49,20 +50,10 @@ struct ReviewSession: Equatable {
         records: [String: ReviewRecord],
         limit: Int = defaultLimit
     ) -> [String] {
-        guard limit > 0 else { return [] }
-        // Keep just the small review deck, ranking each word once.
-        var deck: [Priority] = []
-        deck.reserveCapacity(min(limit, learned.count))
-        for (id, date) in learned {
-            let candidate = priority(id: id, learnedAt: date, record: records[id] ?? .fresh)
-            if deck.count == limit, let last = deck.last {
-                guard candidate < last else { continue }
-                deck.removeLast()
-            }
-            let rank = deck.firstIndex { candidate < $0 } ?? deck.endIndex
-            deck.insert(candidate, at: rank)
-        }
-        return deck.map(\.id)
+        learned.map { priority(id: $0.key, learnedAt: $0.value, record: records[$0.key] ?? .fresh) }
+            .sorted()
+            .prefix(max(0, limit))
+            .map(\.id)
     }
 
     static func start(
@@ -75,7 +66,6 @@ struct ReviewSession: Equatable {
             queue: ids,
             index: 0,
             revealed: false,
-            completedIDs: [],
             missedIDs: [],
             plannedCount: ids.count
         )
@@ -93,11 +83,7 @@ struct ReviewSession: Equatable {
         record.missCount += 1
         records[id] = record
         // Give each card one retry. A second miss carries over to the next session.
-        if missedIDs.insert(id).inserted {
-            queue.append(id)
-        } else {
-            completedIDs.append(id)
-        }
+        if missedIDs.insert(id).inserted { queue.append(id) }
         index += 1
         revealed = false
     }
@@ -109,7 +95,6 @@ struct ReviewSession: Equatable {
         record.lastReviewedAt = now
         if !missedIDs.contains(id) { record.missCount = max(0, record.missCount - 1) }
         records[id] = record
-        completedIDs.append(id)
         index += 1
         revealed = false
     }
