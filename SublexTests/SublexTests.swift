@@ -1,6 +1,15 @@
 import XCTest
 @testable import Sublex
 
+extension QueueEngine {
+    /// Fresh progress with today's word assigned.
+    mutating func seeded(words: [Word], now: Date) -> QueueState {
+        var state = QueueState(currentDropDay: dropDay(for: now), bestStreak: 0)
+        appendNew(words, to: &state)
+        return state
+    }
+}
+
 final class QueueEngineTests: XCTestCase {
     var cal: Calendar = {
         var c = Calendar(identifier: .gregorian)
@@ -54,10 +63,9 @@ final class QueueEngineTests: XCTestCase {
     }
 
     func testLegacyExclusionsDoNotChangeTheSharedWord() {
-        var state = QueueState(unseen: ["w1"], skipped: ["w0"], currentDropDay: date(20, 0))
+        var state = QueueState(skipped: ["w0"], currentDropDay: date(20, 0))
         engine.appendNew(words(3), to: &state)
         XCTAssertEqual(state.currentID, engine.sharedWordID(on: date(20)))
-        XCTAssertFalse(state.unseen.contains("w0"))
         XCTAssertEqual(state.skipped, ["w0"])
     }
 
@@ -80,7 +88,7 @@ final class QueueEngineTests: XCTestCase {
     @MainActor
     func testMovingDropLaterKeepsStreakOnAssignedDay() {
         var now = date(20, 9)
-        let store = ProgressStore(fileURL: URL.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let store = ProgressStore.temporary()
         let model = AppModel(words: words(), store: store, engine: engine, clock: { now })
         model.learn()
         now = date(21, 9)
@@ -124,12 +132,10 @@ final class QueueEngineTests: XCTestCase {
         XCTAssertEqual(s.currentID, engine.sharedWordID(on: date(23, 0)))
     }
 
-    func testLearnedWordLeavesUnseenAndNextDayUsesSharedSchedule() {
+    func testLearningDoesNotChangeTheNextSharedWord() {
         var s = engine.seeded(words: words(), now: date(20))
-        let first = s.currentID!
         engine.learn(&s, now: date(20))
         engine.rollover(&s, now: date(21))
-        XCTAssertFalse(s.unseen.contains(first))
         XCTAssertEqual(s.currentID, engine.sharedWordID(on: date(21, 0)))
     }
 
@@ -140,8 +146,7 @@ final class QueueEngineTests: XCTestCase {
         engine.appendNew(words(366), to: &s)
         XCTAssertEqual(s.currentID, first)
         XCTAssertNotNil(s.learned[first])
-        XCTAssertTrue(s.unseen.contains("w365"))
-        XCTAssertFalse(s.unseen.contains(first))
+        XCTAssertEqual(engine.order.last, "w365")
     }
 
     @MainActor

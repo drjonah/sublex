@@ -2,6 +2,7 @@ import Foundation
 
 /// Progress is local to the learner. The primary word is determined by the feed.
 struct QueueState: Codable, Equatable {
+    // Unused. Older builds cannot open a progress file without it.
     var unseen: [String] = []
     var learned: [String: Date] = [:]
     // Preserve exclusions from versions that allowed skipping.
@@ -18,9 +19,6 @@ struct QueueState: Codable, Equatable {
     var lastLearnedDropDay: Date?
     // Gregorian drop dates are independent of later time and time zone changes.
     var learnedDays: Set<String>?
-    /// IDs skipped on `skipDropDay`. Cleared when the shared calendar day rolls.
-    var skippedToday: [String]?
-    var skipDropDay: Date?
     /// Missing on upgrades. Count of completed 5/5 flashcard sessions with no retries.
     var perfectReviewCount: Int?
 

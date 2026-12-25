@@ -39,20 +39,10 @@ final class AppModel {
     private(set) var date: Date
 
     init(words: [Word], store: ProgressStore, engine: QueueEngine = QueueEngine(),
-         listsStore: ListsStore = ListsStore(
-            fileURL: FileManager.default.temporaryDirectory
-                .appendingPathComponent("unused-lists-\(UUID().uuidString).json")
-         ),
-         settingsStore: SettingsStore = SettingsStore(
-            defaults: UserDefaults(suiteName: "app.sublex.isolated.\(UUID().uuidString)") ?? .standard
-         ),
-         widgetStore: WidgetSnapshotStore = WidgetSnapshotStore(
-            defaults: UserDefaults(suiteName: "app.sublex.widget.\(UUID().uuidString)") ?? .standard
-         ),
-         reviewStore: ReviewStore = ReviewStore(
-            fileURL: FileManager.default.temporaryDirectory
-                .appendingPathComponent("unused-review-\(UUID().uuidString).json")
-         ),
+         listsStore: ListsStore = .temporary(),
+         settingsStore: SettingsStore = SettingsStore(defaults: AppModel.isolatedDefaults()),
+         widgetStore: WidgetSnapshotStore = WidgetSnapshotStore(defaults: AppModel.isolatedDefaults()),
+         reviewStore: ReviewStore = .temporary(),
          notifications: NotificationManager? = nil,
          liveActivities: LiveActivitySyncing? = nil,
          sync: FeedSync? = nil, cloudSync: CloudSyncEngine? = nil,
@@ -104,25 +94,22 @@ final class AppModel {
         }
     }
 
+    /// Keeps tests and screenshots away from the user's preferences.
+    nonisolated static func isolatedDefaults() -> UserDefaults {
+        UserDefaults(suiteName: "app.sublex.isolated.\(UUID().uuidString)") ?? .standard
+    }
+
     var today: Word? { state.currentID.flatMap { words[$0] } }
     var isLearned: Bool { state.isCurrentLearned }
     var streak: Int { state.streak }
     var bestStreak: Int { max(state.bestStreak ?? 0, streak) }
     var canReview: Bool { state.learned.keys.contains { words[$0] != nil } }
-    var learnedCount: Int { state.learned.count }
-    var perfectReviewCount: Int { state.perfectReviewCount ?? 0 }
-    var isGameCenterEnabled: Bool { settings.gameCenterEnabled ?? true }
 
     func learn() {
         guard clock() < nextDrop else { refresh(); return }
         if mutate({ engine.learn(&$0, now: clock()) }) {
             reportAchievements()
         }
-    }
-
-    func skip() {
-        guard clock() < nextDrop else { refresh(); return }
-        mutate { engine.skip(&$0, now: clock()) }
     }
 
     func refresh(calendarChanged: Bool = false) {
@@ -174,11 +161,9 @@ final class AppModel {
     }
 
     func completeReviewSession(_ session: ReviewSession) {
-        guard session.isComplete else { return }
-        if session.isPerfectFiveCardSession {
-            mutate { $0.perfectReviewCount = ($0.perfectReviewCount ?? 0) + 1 }
-            reportAchievements()
-        }
+        guard session.isPerfectFiveCardSession else { return }
+        mutate { $0.perfectReviewCount = ($0.perfectReviewCount ?? 0) + 1 }
+        reportAchievements()
     }
 
     // MARK: Lists
@@ -216,31 +201,26 @@ final class AppModel {
     }
 
     func addWord(_ wordID: String, to listID: UUID) {
-        guard words[wordID] != nil, let index = lists.firstIndex(where: { $0.id == listID }) else { return }
-        guard !lists[index].wordIDs.contains(wordID) else { return }
-        lists[index].wordIDs.append(wordID)
-        let now = clock()
-        lists[index].updatedAt = now
-        lists[index].membershipChanges[wordID] = now
-        persistLists()
+        guard words[wordID] != nil else { return }
+        setWord(wordID, in: listID, saved: true)
     }
 
     func removeWord(_ wordID: String, from listID: UUID) {
-        guard let index = lists.firstIndex(where: { $0.id == listID }) else { return }
-        guard lists[index].contains(wordID) else { return }
-        lists[index].wordIDs.removeAll { $0 == wordID }
+        setWord(wordID, in: listID, saved: false)
+    }
+
+    private func setWord(_ wordID: String, in listID: UUID, saved: Bool) {
+        guard let index = lists.firstIndex(where: { $0.id == listID }),
+              lists[index].contains(wordID) != saved else { return }
+        if saved {
+            lists[index].wordIDs.append(wordID)
+        } else {
+            lists[index].wordIDs.removeAll { $0 == wordID }
+        }
         let now = clock()
         lists[index].updatedAt = now
         lists[index].membershipChanges[wordID] = now
         persistLists()
-    }
-
-    func toggleWord(_ wordID: String, in listID: UUID) {
-        if lists.first(where: { $0.id == listID })?.contains(wordID) == true {
-            removeWord(wordID, from: listID)
-        } else {
-            addWord(wordID, to: listID)
-        }
     }
 
     func words(in list: WordList, query: String = "") -> [Word] {
@@ -250,10 +230,6 @@ final class AppModel {
             return needle.isEmpty || word.word.localizedStandardContains(needle)
                 || word.definition.localizedStandardContains(needle) ? word : nil
         }
-    }
-
-    func sortedLists(query: String = "", sort: ListSort = .recent) -> [WordList] {
-        ListCatalog.filtered(lists, query: query, sort: sort)
     }
 
     // MARK: Settings
@@ -269,51 +245,15 @@ final class AppModel {
         apply(next)
     }
 
-    func setAppearance(_ mode: AppearanceMode) {
-        updateSettings { $0.appearance = mode }
-    }
-
-    func setDropTime(_ date: Date) {
-        let comps = Calendar.current.dateComponents([.hour, .minute], from: date)
-        updateSettings {
-            $0.dropHour = comps.hour ?? 7
-            $0.dropMinute = comps.minute ?? 0
+    /// A control's two-way connection to one preference.
+    func binding<Value>(_ setting: WritableKeyPath<AppSettings, Value>) -> Binding<Value> {
+        Binding { self.settings[keyPath: setting] } set: { value in
+            self.updateSettings { $0[keyPath: setting] = value }
         }
-    }
-
-    func setNudgeIntensity(_ intensity: NudgeIntensity) {
-        updateSettings { $0.nudgeIntensity = intensity }
-    }
-
-    func setQuietHours(start: Date, end: Date) {
-        let startComps = Calendar.current.dateComponents([.hour, .minute], from: start)
-        let endComps = Calendar.current.dateComponents([.hour, .minute], from: end)
-        updateSettings {
-            $0.quietStartHour = startComps.hour ?? 22
-            $0.quietStartMinute = startComps.minute ?? 0
-            $0.quietEndHour = endComps.hour ?? 7
-            $0.quietEndMinute = endComps.minute ?? 0
-        }
-    }
-
-    func setWidgetDisplay(_ display: WidgetDisplay) {
-        updateSettings { $0.widgetDisplay = display }
-    }
-
-    var isDynamicIslandEnabled: Bool {
-        LiveActivityLifecycle.isPreferenceEnabled(settings.dynamicIslandEnabled)
     }
 
     var areLiveActivitiesEnabled: Bool {
         liveActivities?.areActivitiesEnabled ?? false
-    }
-
-    func setDynamicIslandEnabled(_ enabled: Bool) {
-        updateSettings { $0.dynamicIslandEnabled = enabled }
-    }
-
-    func setGameCenterEnabled(_ enabled: Bool) {
-        updateSettings { $0.gameCenterEnabled = enabled }
     }
 
     func pinTodayToDynamicIsland() {
@@ -327,22 +267,9 @@ final class AppModel {
         let fixture = DemoSeed.twoWeekFixture(words: catalog, now: clock())
         state = fixture.state
         lists = fixture.lists
-        reviewRecords = fixture.reviews
         rebuildHistory()
         persist()
         persistLists()
-        persistReviews()
-    }
-
-    func resetLocalData() {
-        lists = []
-        reviewRecords = [:]
-        cloudTombstones = []
-        state = engine.seeded(words: catalog, now: clock())
-        rebuildHistory()
-        persist()
-        persistLists()
-        persistReviews()
     }
 
     #endif
@@ -362,14 +289,13 @@ final class AppModel {
         if timingChanged || old.widgetDisplay != next.widgetDisplay {
             updateTimeline()
         } else if old.nudgeIntensity != next.nudgeIntensity || old.remindersEnabled != next.remindersEnabled ||
-                    old.quietStartHour != next.quietStartHour || old.quietStartMinute != next.quietStartMinute ||
-                    old.quietEndHour != next.quietEndHour || old.quietEndMinute != next.quietEndMinute {
+                    old.quietHours != next.quietHours {
             syncNotifications()
         }
         if old.dynamicIslandEnabled != next.dynamicIslandEnabled {
-            syncLiveActivity(pin: isDynamicIslandEnabled)
+            syncLiveActivity(pin: next.showsDynamicIsland)
         }
-        if (old.gameCenterEnabled ?? true) != (next.gameCenterEnabled ?? true), isGameCenterEnabled {
+        if next.usesGameCenter && !old.usesGameCenter {
             authenticateGameCenter()
         }
     }
@@ -435,19 +361,16 @@ final class AppModel {
 
     private func syncLiveActivity(pin: Bool = false) {
         guard !loadFailed, let liveActivities, let day = state.currentDropDay else { return }
-        let quiet = QuietHours(startHour: settings.quietStartHour, startMinute: settings.quietStartMinute,
-                               endHour: settings.quietEndHour, endMinute: settings.quietEndMinute)
         // A scheduled activity always alerts. Never bypass the user's reminder preferences.
         let canAlert = settings.remindersEnabled == true &&
-            state.learnedDays?.contains(engine.calendarDateString(for: nextDrop)) != true &&
-            !NudgeScheduler.isInQuietHours(nextDrop, quietHours: quiet, calendar: engine.calendar) &&
+            state.learnedDays?.contains(engine.calendar.civilDateString(for: nextDrop)) != true &&
+            !NudgeScheduler.isInQuietHours(nextDrop, quietHours: settings.quietHours, calendar: engine.calendar) &&
             !engine.calendar.isDate(day, inSameDayAs: nextDrop)
         let upcoming = canAlert ? engine.sharedWordID(on: nextDrop).flatMap { words[$0] } : nil
         let request = LiveActivityRequest(
-            preferenceEnabled: isDynamicIslandEnabled,
+            preferenceEnabled: settings.showsDynamicIsland,
             word: today,
             isLearned: isLearned,
-            isSkipped: state.skipDropDay == day && state.skippedToday?.isEmpty == false,
             date: day,
             nextDrop: nextDrop,
             upcomingWord: upcoming,
@@ -470,7 +393,7 @@ extension AppModel {
             missed: state.missed ?? [:],
             skipped: state.skipped,
             currentStreak: state.streak,
-            bestStreak: max(state.bestStreak ?? 0, state.streak),
+            bestStreak: bestStreak,
             lastLearnedDropDay: state.lastLearnedDropDay,
             learnedDays: state.learnedDays,
             lists: lists,
@@ -532,7 +455,6 @@ extension AppModel {
         next.streak = cloud.currentStreak
         next.bestStreak = cloud.bestStreak
         next.lastLearnedDropDay = cloud.lastLearnedDropDay
-        next.unseen.removeAll { cloud.learned[$0] != nil || cloud.skipped.contains($0) }
         if next != state {
             state = next
             rebuildHistory()
@@ -552,7 +474,7 @@ extension AppModel {
 
 extension AppModel {
     func authenticateGameCenter() {
-        guard isGameCenterEnabled, let gameCenter else { return }
+        guard settings.usesGameCenter, let gameCenter else { return }
         gameCenter.authenticate { [weak self] in
             guard let self else { return }
             self.isGameCenterAuthenticated = gameCenter.isAuthenticated
@@ -563,14 +485,13 @@ extension AppModel {
     }
 
     func reportAchievements() {
-        guard isGameCenterEnabled, let gameCenter, gameCenter.isAuthenticated else { return }
+        guard settings.usesGameCenter, let gameCenter, gameCenter.isAuthenticated else { return }
         isGameCenterAuthenticated = true
         gameCenter.report(
             AchievementEvaluator.allProgress(
-                currentStreak: streak,
                 bestStreak: bestStreak,
-                learnedCount: learnedCount,
-                perfectReviewSessions: perfectReviewCount
+                learnedCount: state.learned.count,
+                perfectReviewSessions: state.perfectReviewCount ?? 0
             )
         )
     }

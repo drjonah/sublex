@@ -44,3 +44,13 @@ struct Word: Codable, Identifiable, Equatable, Hashable {
         return text
     }
 }
+
+extension String {
+    /// First sentence, capped so widgets and Live Activities stay uncluttered.
+    func firstSentence(limit: Int) -> String {
+        let trimmed = trimmingCharacters(in: .whitespacesAndNewlines)
+        let sentence = trimmed.firstIndex(of: ".").map { String(trimmed[...$0]) } ?? trimmed
+        guard sentence.count > limit else { return sentence }
+        return sentence.prefix(limit - 1).trimmingCharacters(in: .whitespacesAndNewlines) + "…"
+    }
+}

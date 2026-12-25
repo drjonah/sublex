@@ -1,5 +1,21 @@
 import Foundation
 
+extension Calendar {
+    /// Feed dates and credits use the Gregorian civil date in this time zone,
+    /// even on a device with a non-Gregorian calendar.
+    var civil: Calendar {
+        var result = Calendar(identifier: .gregorian)
+        result.timeZone = timeZone
+        return result
+    }
+
+    /// `YYYY-MM-DD` for a date. Independent of clock time.
+    func civilDateString(for date: Date) -> String {
+        let parts = civil.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+}
+
 struct StreakSummary {
     var current: Int
     var best: Int
@@ -25,14 +41,6 @@ struct QueueEngine {
         }
     }
 
-    // A device can use a non-Gregorian calendar. Feed dates always use the
-    // Gregorian civil date in the device's time zone.
-    private var civilCalendar: Calendar {
-        var result = Calendar(identifier: .gregorian)
-        result.timeZone = calendar.timeZone
-        return result
-    }
-
     func dropDay(for date: Date) -> Date {
         let start = calendar.startOfDay(for: date)
         if date >= drop(on: start) { return start }
@@ -49,17 +57,11 @@ struct QueueEngine {
                                     minute: Int(dropTime) / 60 % 60, calendar: calendar)
     }
 
-    /// Local calendar `YYYY-MM-DD` for a drop day. Independent of clock time.
-    func calendarDateString(for day: Date) -> String {
-        let parts = civilCalendar.dateComponents([.year, .month, .day], from: day)
-        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
-    }
-
     /// Local midnight for a `YYYY-MM-DD` date in the current time zone.
     private func dropDay(on value: String) -> Date? {
         let parts = value.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { return nil }
-        return civilCalendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+        return calendar.civil.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
             .map(calendar.startOfDay(for:))
     }
 
@@ -77,21 +79,14 @@ struct QueueEngine {
         return StreakSummary(current: current, best: best, lastDay: last)
     }
 
-    func sharedWordID(on day: Date, excluding: Set<String> = []) -> String? {
-        if let pinned = pins[calendarDateString(for: day)], !excluding.contains(pinned) {
-            return pinned
-        }
+    func sharedWordID(on day: Date) -> String? {
+        if let pinned = pins[calendar.civilDateString(for: day)] { return pinned }
         let count = min(order.count, Self.rotationSize)
         guard count > 0 else { return nil }
-        let civil = civilCalendar
+        let civil = calendar.civil
         let epoch = civil.date(from: DateComponents(year: 1970, month: 1, day: 1))!
         let days = civil.dateComponents([.day], from: epoch, to: civil.startOfDay(for: day)).day ?? 0
-        let start = (days % count + count) % count
-        for offset in 0..<count {
-            let id = order[(start + offset) % count]
-            if !excluding.contains(id) { return id }
-        }
-        return nil
+        return order[(days % count + count) % count]
     }
 
     static func isCalendarDate(_ value: String) -> Bool {
@@ -110,25 +105,9 @@ struct QueueEngine {
         calendar.dateComponents([.day], from: a, to: b).day ?? 0
     }
 
-    private func refreshUnseen(_ state: inout QueueState) {
-        let current = state.currentID
-        state.unseen = order.filter { id in
-            id != current && state.learned[id] == nil && !state.skipped.contains(id)
-        }
-    }
-
     private func assignShared(_ state: inout QueueState, on day: Date) {
-        let skipped = state.skipDropDay == day ? state.skippedToday ?? [] : []
-        state.currentID = sharedWordID(on: day, excluding: Set(skipped))
-        state.currentDropDate = calendarDateString(for: day)
-        refreshUnseen(&state)
-    }
-
-    mutating func seeded(words: [Word], now: Date) -> QueueState {
-        let day = dropDay(for: now)
-        var state = QueueState(currentDropDay: day, bestStreak: 0)
-        appendNew(words, to: &state)
-        return state
+        state.currentID = sharedWordID(on: day)
+        state.currentDropDate = calendar.civilDateString(for: day)
     }
 
     mutating func appendNew(_ words: [Word], to state: inout QueueState) {
@@ -140,30 +119,23 @@ struct QueueEngine {
         if let day = state.currentDropDay { assignShared(&state, on: day) }
     }
 
+    /// Drop dates on which these words were first learned.
+    func creditedDays(for learned: [String: Date]) -> Set<String> {
+        Set(learned.values.map { calendar.civilDateString(for: dropDay(for: $0)) })
+    }
+
     private func restoreBestIfNeeded(_ state: inout QueueState) {
         guard state.bestStreak == nil else { return }
-        var best = state.streak
-        var run = 0
-        var previous: Date?
-        for day in Set(state.learned.values.map(dropDay(for:))).sorted() {
-            if let previous, dayDiff(previous, day) == 1 {
-                run += 1
-            } else {
-                run = 1
-            }
-            best = max(best, run)
-            previous = day
-        }
-        state.bestStreak = best
+        state.bestStreak = max(state.streak, streaks(for: creditedDays(for: state.learned), through: .distantFuture).best)
     }
 
     private func restoreLearnedDaysIfNeeded(_ state: inout QueueState) {
         guard state.learnedDays == nil else { return }
-        var days = Set(state.learned.values.map { calendarDateString(for: dropDay(for: $0)) })
+        var days = creditedDays(for: state.learned)
         if let last = state.lastLearnedDropDay {
             for offset in 0..<max(1, state.streak) {
                 if let day = calendar.date(byAdding: .day, value: -offset, to: last) {
-                    days.insert(calendarDateString(for: day))
+                    days.insert(calendar.civilDateString(for: day))
                 }
             }
         }
@@ -179,12 +151,6 @@ struct QueueEngine {
             ?? calendar.startOfDay(for: current.addingTimeInterval(12 * 3600))
         guard assigned != current else { return }
         let day = min(assigned, today)
-        if state.skipDropDay == current, day == assigned {
-            state.skipDropDay = day
-        } else {
-            state.skippedToday = nil
-            state.skipDropDay = nil
-        }
         let summary = streaks(for: state.learnedDays ?? [], through: day)
         state.streak = summary.current
         state.bestStreak = max(state.bestStreak ?? 0, summary.best)
@@ -218,30 +184,11 @@ struct QueueEngine {
                 }
             }
             day = calendar.date(byAdding: .day, value: 1, to: day) ?? today
-            if state.learnedDays?.contains(calendarDateString(for: day)) == true {
+            if state.learnedDays?.contains(calendar.civilDateString(for: day)) == true {
                 credit(day, in: &state)
             }
         }
-        state.skippedToday = nil
-        state.skipDropDay = nil
         state.currentDropDay = today
-        assignShared(&state, on: today)
-    }
-
-    /// Skip replaces today with a deterministic fallback. Later dates keep the
-    /// shared calendar; tomorrow's rollover clears `skippedToday`.
-    func skip(_ state: inout QueueState, now: Date) {
-        guard let id = state.currentID, !state.isCurrentLearned else { return }
-        let today = state.currentDropDay ?? dropDay(for: now)
-        guard sharedWordID(on: today, excluding: Set((state.skippedToday ?? []) + [id])) != nil else { return }
-        if state.skipDropDay == today {
-            var skipped = state.skippedToday ?? []
-            if !skipped.contains(id) { skipped.append(id) }
-            state.skippedToday = skipped
-        } else {
-            state.skippedToday = [id]
-            state.skipDropDay = today
-        }
         assignShared(&state, on: today)
     }
 
@@ -255,8 +202,7 @@ struct QueueEngine {
         if state.learned[id] == nil { state.learned[id] = now }
         credit(today, in: &state)
         if state.learnedDays == nil { state.learnedDays = [] }
-        state.learnedDays?.insert(calendarDateString(for: today))
-        refreshUnseen(&state)
+        state.learnedDays?.insert(calendar.civilDateString(for: today))
     }
 
     private func credit(_ day: Date, in state: inout QueueState) {

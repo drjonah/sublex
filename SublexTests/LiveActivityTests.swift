@@ -62,22 +62,20 @@ final class LiveActivityContentStateTests: XCTestCase {
 
     func testLongDefinitionIsCapped() {
         let long = String(repeating: "word ", count: 40)
-        let clipped = SublexWordAttributes.ContentState.shortDefinition(from: long)
+        let clipped = long.firstSentence(limit: SublexWordAttributes.ContentState.definitionLimit)
         XCTAssertTrue(clipped.hasSuffix("…"))
         XCTAssertLessThanOrEqual(clipped.count, SublexWordAttributes.ContentState.definitionLimit)
     }
 
     func testDayIDUsesCalendarDate() {
-        XCTAssertEqual(SublexWordAttributes.dayID(for: date, calendar: calendar), "2026-12-24")
+        XCTAssertEqual(calendar.civilDateString(for: date), "2026-12-24")
     }
 }
 
 final class LiveActivityPreferenceTests: XCTestCase {
     func testMissingPreferenceDefaultsOn() {
-        XCTAssertTrue(LiveActivityLifecycle.isPreferenceEnabled(nil))
-        XCTAssertTrue(LiveActivityLifecycle.isPreferenceEnabled(true))
-        XCTAssertFalse(LiveActivityLifecycle.isPreferenceEnabled(false))
         XCTAssertNil(AppSettings.default.dynamicIslandEnabled)
+        XCTAssertTrue(AppSettings.default.showsDynamicIsland)
     }
 
     func testTogglePreferencePersists() {
@@ -112,16 +110,16 @@ final class LiveActivityPreferenceTests: XCTestCase {
             store: ProgressStore(fileURL: progressURL),
             settingsStore: SettingsStore(defaults: defaults)
         )
-        XCTAssertTrue(model.isDynamicIslandEnabled)
-        model.setDynamicIslandEnabled(false)
-        XCTAssertFalse(model.isDynamicIslandEnabled)
+        XCTAssertTrue(model.settings.showsDynamicIsland)
+        model.updateSettings { $0.showsDynamicIsland = false }
+        XCTAssertFalse(model.settings.showsDynamicIsland)
 
         let reopened = AppModel(
             words: words,
             store: ProgressStore(fileURL: progressURL),
             settingsStore: SettingsStore(defaults: defaults)
         )
-        XCTAssertFalse(reopened.isDynamicIslandEnabled)
+        XCTAssertFalse(reopened.settings.showsDynamicIsland)
         XCTAssertEqual(reopened.settings.dynamicIslandEnabled, false)
         defaults.removePersistentDomain(forName: suite)
     }
@@ -140,61 +138,21 @@ final class LiveActivityLifecycleTests: XCTestCase {
         links: []
     )
 
-    func testUnlearnedWordPresentsLiveActivity() {
-        let transition = LiveActivityLifecycle.transition(
-            preferenceEnabled: true,
-            activitiesEnabled: true,
-            word: word,
-            isLearned: false,
-            isSkipped: false,
-            date: Date()
-        )
-        guard case .present(let state) = transition else {
-            return XCTFail("expected present, got \(transition)")
-        }
+    private func request(preferenceEnabled: Bool = true, isLearned: Bool = false) -> LiveActivityRequest {
+        LiveActivityRequest(preferenceEnabled: preferenceEnabled, word: word, isLearned: isLearned,
+                            date: Date(), nextDrop: Date(), upcomingWord: nil, followingDrop: Date())
+    }
+
+    func testOnlyAnUnlearnedWordIsShown() throws {
+        let state = try XCTUnwrap(request().content(activitiesEnabled: true))
         XCTAssertEqual(state.word, "laconic")
         XCTAssertFalse(state.isLearned)
-    }
-
-    func testLearnDismissesLiveActivity() {
-        let transition = LiveActivityLifecycle.transition(
-            preferenceEnabled: true,
-            activitiesEnabled: true,
-            word: word,
-            isLearned: true,
-            isSkipped: false,
-            date: Date()
-        )
-        XCTAssertEqual(transition, .dismiss)
-    }
-
-    func testSkipDismissesLiveActivity() {
-        let transition = LiveActivityLifecycle.transition(
-            preferenceEnabled: true,
-            activitiesEnabled: true,
-            word: word,
-            isLearned: false,
-            isSkipped: true,
-            date: Date()
-        )
-        XCTAssertEqual(transition, .dismiss)
+        XCTAssertNil(request(isLearned: true).content(activitiesEnabled: true))
     }
 
     func testDisabledPreferenceOrAuthorizationDismisses() {
-        XCTAssertEqual(
-            LiveActivityLifecycle.transition(
-                preferenceEnabled: false, activitiesEnabled: true, word: word,
-                isLearned: false, isSkipped: false, date: Date()
-            ),
-            .dismiss
-        )
-        XCTAssertEqual(
-            LiveActivityLifecycle.transition(
-                preferenceEnabled: true, activitiesEnabled: false, word: word,
-                isLearned: false, isSkipped: false, date: Date()
-            ),
-            .dismiss
-        )
+        XCTAssertNil(request(preferenceEnabled: false).content(activitiesEnabled: true))
+        XCTAssertNil(request().content(activitiesEnabled: false))
     }
 
     func testLearnEndsActivityImmediately() {
@@ -206,34 +164,12 @@ final class LiveActivityLifecycleTests: XCTestCase {
         XCTAssertTrue(model.isLearned)
         XCTAssertGreaterThanOrEqual(fake.endCount, 1)
         XCTAssertEqual(fake.lastSync?.isLearned, true)
-        XCTAssertEqual(
-            LiveActivityLifecycle.transition(
-                preferenceEnabled: fake.lastSync?.preferenceEnabled ?? false,
-                activitiesEnabled: true,
-                word: fake.lastSync?.word,
-                isLearned: fake.lastSync?.isLearned ?? false,
-                isSkipped: fake.lastSync?.isSkipped ?? false,
-                date: fake.lastSync?.date ?? Date()
-            ),
-            .dismiss
-        )
-    }
-
-    func testSkipEndsActivityImmediately() {
-        let fake = RecordingLiveActivitySync()
-        let other = Word(id: "other", word: "other", phonetic: "a", partOfSpeech: "n.", category: .vocab,
-                         definition: "Another.", example: "e", links: [])
-        let store = ProgressStore(fileURL: URL.temporaryDirectory.appendingPathComponent(UUID().uuidString))
-        let model = AppModel(words: [word, other], store: store, liveActivities: fake)
-        model.skip()
-        XCTAssertEqual(fake.lastSync?.isSkipped, true)
-        XCTAssertEqual(fake.endCount, 1)
     }
 
     func testTurningToggleOffEndsActivity() {
         let fake = RecordingLiveActivitySync()
         let model = makeModel(liveActivities: fake)
-        model.setDynamicIslandEnabled(false)
+        model.updateSettings { $0.showsDynamicIsland = false }
         XCTAssertGreaterThanOrEqual(fake.endCount, 1)
         XCTAssertEqual(fake.lastSync?.preferenceEnabled, false)
     }
@@ -241,7 +177,7 @@ final class LiveActivityLifecycleTests: XCTestCase {
     private func makeModel(liveActivities: RecordingLiveActivitySync) -> AppModel {
         AppModel(
             words: [word],
-            store: ProgressStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")),
+            store: ProgressStore.temporary(),
             liveActivities: liveActivities
         )
     }
@@ -255,14 +191,6 @@ final class RecordingLiveActivitySync: LiveActivitySyncing {
 
     func sync(_ request: LiveActivityRequest, pin: Bool, onScheduled: @escaping @MainActor (Date?) -> Void) {
         lastSync = request
-        let transition = LiveActivityLifecycle.transition(
-            preferenceEnabled: request.preferenceEnabled,
-            activitiesEnabled: areActivitiesEnabled,
-            word: request.word,
-            isLearned: request.isLearned,
-            isSkipped: request.isSkipped,
-            date: request.date
-        )
-        if transition == .dismiss { endCount += 1 }
+        if request.content(activitiesEnabled: areActivitiesEnabled) == nil { endCount += 1 }
     }
 }

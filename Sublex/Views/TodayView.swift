@@ -62,8 +62,8 @@ struct TodayView: View {
             .popover(isPresented: $showStreak) {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Learning streak").font(.headline)
-                    LabeledContent("Current", value: days(model.streak))
-                    LabeledContent("Best", value: days(model.bestStreak))
+                    LabeledContent("Current", value: model.streak.counted("day"))
+                    LabeledContent("Best", value: model.bestStreak.counted("day"))
                 }
                 .foregroundStyle(.primary)
                 .monospacedDigit()
@@ -74,10 +74,6 @@ struct TodayView: View {
         }
         .foregroundStyle(.secondary)
         .buttonStyle(.plain)
-    }
-
-    private func days(_ count: Int) -> String {
-        "\(count) day\(count == 1 ? "" : "s")"
     }
 
     @ViewBuilder private var learnButton: some View {

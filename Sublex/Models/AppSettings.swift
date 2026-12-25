@@ -38,15 +38,41 @@ struct AppSettings: Codable, Equatable {
     }
 
     var dropTimeDate: Date {
-        Calendar.current.date(bySettingHour: dropHour, minute: dropMinute, second: 0, of: Date()) ?? Date()
+        get { Self.time(hour: dropHour, minute: dropMinute) }
+        set { (dropHour, dropMinute) = Self.hourAndMinute(newValue) }
     }
 
     var quietStartDate: Date {
-        Calendar.current.date(bySettingHour: quietStartHour, minute: quietStartMinute, second: 0, of: Date()) ?? Date()
+        get { Self.time(hour: quietStartHour, minute: quietStartMinute) }
+        set { (quietStartHour, quietStartMinute) = Self.hourAndMinute(newValue) }
     }
 
     var quietEndDate: Date {
-        Calendar.current.date(bySettingHour: quietEndHour, minute: quietEndMinute, second: 0, of: Date()) ?? Date()
+        get { Self.time(hour: quietEndHour, minute: quietEndMinute) }
+        set { (quietEndHour, quietEndMinute) = Self.hourAndMinute(newValue) }
+    }
+
+    var quietHours: QuietHours {
+        QuietHours(startHour: quietStartHour, startMinute: quietStartMinute, endHour: quietEndHour, endMinute: quietEndMinute)
+    }
+
+    var showsDynamicIsland: Bool {
+        get { dynamicIslandEnabled ?? true }
+        set { dynamicIslandEnabled = newValue }
+    }
+
+    var usesGameCenter: Bool {
+        get { gameCenterEnabled ?? true }
+        set { gameCenterEnabled = newValue }
+    }
+
+    private static func time(hour: Int, minute: Int) -> Date {
+        Calendar.current.date(bySettingHour: hour, minute: minute, second: 0, of: Date()) ?? Date()
+    }
+
+    private static func hourAndMinute(_ date: Date) -> (Int, Int) {
+        let calendar = Calendar.current
+        return (calendar.component(.hour, from: date), calendar.component(.minute, from: date))
     }
 }
 

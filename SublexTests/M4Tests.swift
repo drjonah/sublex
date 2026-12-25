@@ -93,7 +93,6 @@ final class ReviewSessionTests: XCTestCase {
             session.gotIt(records: &records, now: date(day))
         }
         XCTAssertTrue(session.isComplete)
-        XCTAssertEqual(session.completedIDs.count, 3)
         XCTAssertEqual(records.count, 3)
         XCTAssertEqual(session.progress, 1)
     }
@@ -133,14 +132,9 @@ final class ArchiveSearchFilterTests: XCTestCase {
     }
 
     func entries(query: String = "", filter: HistoryFilter = .all, now: Date? = nil) -> [String] {
-        HistoryBank.entries(
-            learned: learned,
-            words: catalog,
-            query: query,
-            filter: filter,
-            now: now ?? date(21),
-            calendar: calendar
-        ).map(\.word.id)
+        HistoryBank(learned: learned, words: catalog, calendar: calendar)
+            .results(query: query, filter: filter, now: now ?? date(21))
+            .map(\.word.id)
     }
 
     func testSearchMatchesWordDefinitionPartOfSpeechAndDate() {
@@ -170,7 +164,7 @@ final class ArchiveSearchFilterTests: XCTestCase {
 }
 
 final class LockScreenSnapshotTests: XCTestCase {
-    func testLockScreenCopyUsesWordAndConciseDefinition() {
+    func testLockScreenUsesConciseDefinition() {
         let snapshot = WidgetSnapshot(
             word: "laconic",
             partOfSpeech: "adj.",
@@ -179,8 +173,6 @@ final class LockScreenSnapshotTests: XCTestCase {
             display: .wordAndDefinition,
             updatedAt: Date(timeIntervalSince1970: 0)
         )
-        XCTAssertEqual(snapshot.lockScreenInlineText, "laconic")
-        XCTAssertEqual(snapshot.lockScreenWord, "laconic")
         XCTAssertEqual(snapshot.lockScreenDefinition, "Using very few words; brief and to the point.")
     }
 
@@ -194,7 +186,6 @@ final class LockScreenSnapshotTests: XCTestCase {
             display: .wordAndDefinition,
             updatedAt: Date(timeIntervalSince1970: 0)
         )
-        XCTAssertEqual(snapshot.lockScreenInlineText, "mellifluous")
         XCTAssertTrue(snapshot.lockScreenDefinition.hasSuffix("…"))
         XCTAssertLessThanOrEqual(snapshot.lockScreenDefinition.count, 72)
     }
@@ -234,19 +225,12 @@ final class DemoSeedAndListCatalogTests: XCTestCase {
     }
 
     @MainActor
-    func testSeedAndResetLocalData() {
+    func testSeedDemoHistory() {
         let words = WordFeed.bundled(in: Bundle(for: AppModel.self))
-        let progress = ProgressStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json"))
-        let lists = ListsStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json"))
-        let reviews = ReviewStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json"))
-        let model = AppModel(words: words, store: progress, listsStore: lists, reviewStore: reviews)
+        let model = AppModel(words: words, store: .temporary())
         model.seedTwoWeeksOfDemoHistory()
         XCTAssertEqual(model.state.learned.count, 14)
         XCTAssertFalse(model.lists.isEmpty)
-        model.resetLocalData()
-        XCTAssertTrue(model.state.learned.isEmpty)
-        XCTAssertTrue(model.lists.isEmpty)
-        XCTAssertTrue(model.reviewRecords.isEmpty)
         XCTAssertNotNil(model.today)
     }
 }
@@ -279,7 +263,6 @@ final class RefinementTests: XCTestCase {
         engine.register(catalog)
         var state = engine.seeded(words: catalog, now: date(1, 1, 8))
         XCTAssertEqual(state.currentID, engine.sharedWordID(on: date(1, 1, 0)))
-        XCTAssertEqual(Set([state.currentID!] + state.unseen).count, catalog.count)
         let first = state.currentID!
         engine.rollover(&state, now: date(1, 2, 8))
         XCTAssertNotEqual(state.currentID, first)
@@ -302,7 +285,8 @@ final class RefinementTests: XCTestCase {
         let reminders = NudgeScheduler.reminders(for: timeline, settings: .default, now: start, calendar: calendar)
         XCTAssertEqual(reminders.first?.date, date(3, 7, 7))
         XCTAssertEqual(reminders.first?.body, timeline[1].word)
-        XCTAssertFalse(reminders.contains { NudgeScheduler.isInQuietHours($0.date, quietHours: .default, calendar: calendar) })
+        let quiet = AppSettings.default.quietHours
+        XCTAssertFalse(reminders.contains { NudgeScheduler.isInQuietHours($0.date, quietHours: quiet, calendar: calendar) })
         XCTAssertLessThanOrEqual(reminders.count, 60)
         engine.rollover(&state, now: date(3, 13, 9))
         XCTAssertEqual(lookup[state.currentID!]?.word, timeline[7].word)
@@ -365,7 +349,7 @@ final class RefinementTests: XCTestCase {
         for _ in 0..<4 {
             session.reveal()
             session.forgot(records: &records)
-            XCTAssertEqual(session.total, 2)
+            XCTAssertEqual(session.plannedCount, 2)
         }
         XCTAssertTrue(session.isComplete)
         XCTAssertEqual(session.progress, 1)

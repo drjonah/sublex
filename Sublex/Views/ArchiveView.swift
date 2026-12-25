@@ -9,7 +9,6 @@ struct ArchiveView: View {
     @State private var query = ""
     @State private var filter: HistoryFilter = .all
     @State private var showNewList = false
-    @State private var newListName = ""
 
     var body: some View {
         ScrollView {
@@ -54,14 +53,7 @@ struct ArchiveView: View {
         }
         .navigationDestination(for: Word.self) { WordDetailView(model: model, word: $0) }
         .navigationDestination(for: UUID.self) { ListDetailView(model: model, listID: $0) }
-        .alert("New list", isPresented: $showNewList) {
-            TextField("List name", text: $newListName)
-            Button("Cancel", role: .cancel) { newListName = "" }
-            Button("Create") {
-                model.createList(named: newListName)
-                newListName = ""
-            }.disabled(newListName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        }
+        .newListAlert(isPresented: $showNewList) { model.createList(named: $0) }
     }
 
     private var lists: some View {
@@ -86,7 +78,7 @@ struct ArchiveView: View {
                             NavigationLink(value: list.id) {
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(list.name).font(.body.weight(.medium)).lineLimit(1)
-                                    Text("\(list.wordCount) word\(list.wordCount == 1 ? "" : "s")")
+                                    Text(list.wordCount.counted("word"))
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                                 .frame(minWidth: 110, maxWidth: 200, alignment: .leading)
@@ -170,7 +162,34 @@ private struct HistoryRow: View {
     }
 }
 
+private struct NewListAlert: ViewModifier {
+    @Binding var isPresented: Bool
+    let create: (String) -> Void
+    @State private var name = ""
+
+    func body(content: Content) -> some View {
+        content.alert("New list", isPresented: $isPresented) {
+            TextField("List name", text: $name)
+            Button("Cancel", role: .cancel) { name = "" }
+            Button("Create") {
+                create(name)
+                name = ""
+            }
+            .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+    }
+}
+
+extension Int {
+    /// "1 word", "2 words".
+    func counted(_ noun: String) -> String { "\(self) \(noun)\(self == 1 ? "" : "s")" }
+}
+
 extension View {
+    func newListAlert(isPresented: Binding<Bool>, create: @escaping (String) -> Void) -> some View {
+        modifier(NewListAlert(isPresented: isPresented, create: create))
+    }
+
     @ViewBuilder
     func sublexSearch(text: Binding<String>, presented: Binding<Bool>, prompt: LocalizedStringKey) -> some View {
         if #available(iOS 26, *) {

@@ -5,14 +5,9 @@ struct SettingsStore {
     static let storageKey = "appSettings"
     var defaults: UserDefaults = .standard
 
-    static var `default`: SettingsStore { SettingsStore() }
-
     func load() -> AppSettings {
-        var settings = AppSettings.default
-        if let data = defaults.data(forKey: Self.storageKey),
-           let decoded = try? JSONDecoder().decode(AppSettings.self, from: data) {
-            settings = decoded
-        }
+        var settings = defaults.data(forKey: Self.storageKey)
+            .flatMap { try? JSONDecoder().decode(AppSettings.self, from: $0) } ?? .default
         if let raw = defaults.string(forKey: AppearanceMode.storageKey),
            let mode = AppearanceMode(rawValue: raw) {
             settings.appearance = mode

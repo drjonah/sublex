@@ -11,11 +11,10 @@ struct SublexApp: App {
         notifications = manager
         #if DEBUG
         if DemoSeed.isActive || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
-            let progress = ProgressStore(fileURL: URL.temporaryDirectory.appendingPathComponent(UUID().uuidString))
-            let isolated = AppModel(words: words, store: progress)
+            let isolated = AppModel(words: words, store: .temporary())
             if DemoSeed.isActive {
                 isolated.seedTwoWeeksOfDemoHistory()
-                isolated.setAppearance(DemoSeed.arguments.contains("-dark") ? .dark : .light)
+                isolated.updateSettings { $0.appearance = DemoSeed.arguments.contains("-dark") ? .dark : .light }
                 if DemoSeed.arguments.contains("-ipa") { isolated.pronunciationStyle = .ipa }
             }
             _model = State(initialValue: isolated)
@@ -23,8 +22,8 @@ struct SublexApp: App {
         }
         #endif
         _model = State(initialValue: AppModel(
-            words: words, store: .default, listsStore: .default, settingsStore: .default,
-            widgetStore: .shared, reviewStore: .default,
+            words: words, store: .applicationFile("progress.json"), listsStore: .applicationFile("lists.json"),
+            settingsStore: SettingsStore(), widgetStore: WidgetSnapshotStore(), reviewStore: .applicationFile("review.json"),
             notifications: manager, liveActivities: LiveActivityManager(), sync: FeedSync(), cloudSync: CloudSyncEngine(),
             gameCenter: GameCenterManager()
         ))

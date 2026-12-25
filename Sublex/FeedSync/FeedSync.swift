@@ -3,10 +3,6 @@ import Foundation
 /// Remote catalog sync. GitHub Pages is preferred; the raw GitHub feed and the
 /// on-disk cache remain available when Pages is unpublished or the device is offline.
 struct FeedSync {
-    static let pagesURL = URL(string: "https://drjonah.github.io/sublex/words.json")!
-    static let fallbackURL = URL(string: "https://raw.githubusercontent.com/drjonah/sublex/main/data/words.json")!
-    /// Primary remote. Kept as `remoteURL` for existing call sites.
-    static let remoteURL = pagesURL
     static let minInterval: TimeInterval = 6 * 3600
     private static let lastSyncKey = "feedSync.lastSync"
     private static let retryKey = "feedSync.retry"
@@ -14,8 +10,8 @@ struct FeedSync {
     var defaults: UserDefaults = .standard
     var session: URLSession = .shared
     var cacheURL = URL.applicationSupportDirectory.appendingPathComponent("feed.json")
-    var pagesURL: URL = FeedSync.pagesURL
-    var fallbackURL: URL = FeedSync.fallbackURL
+    var pagesURL = URL(string: "https://drjonah.github.io/sublex/words.json")!
+    var fallbackURL = URL(string: "https://raw.githubusercontent.com/drjonah/sublex/main/data/words.json")!
 
     func shouldSync(now: Date = Date()) -> Bool {
         let last = defaults.object(forKey: Self.lastSyncKey) as? Date ?? .distantPast

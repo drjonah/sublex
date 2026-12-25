@@ -66,32 +66,12 @@ struct HistoryBank {
             let entry = rows[index]
             if let interval, !(interval.start..<interval.end).contains(entry.date) { return nil }
             if filter == .missed && !entry.missed { return nil }
-            if !Self.matchesFilter(entry.word, filter: filter) { return nil }
+            if Self.kinds.contains(filter) && Self.kind(entry.word) != filter { return nil }
             return needle.isEmpty || searchable[index].contains(needle) ? entry : nil
         }
     }
 
-    static func entries(learned: [String: Date], words: [String: Word], query: String = "",
-                        filter: HistoryFilter = .all, now: Date = Date(), calendar: Calendar = .current) -> [HistoryEntry] {
-        HistoryBank(learned: learned, words: words, calendar: calendar).results(query: query, filter: filter, now: now)
-    }
-
-    private static func matchesFilter(_ word: Word, filter: HistoryFilter) -> Bool {
-        switch filter {
-        case .all:
-            return true
-        case .noun:
-            return partKind(word) == .noun
-        case .verb:
-            return partKind(word) == .verb
-        case .adjective:
-            return partKind(word) == .adjective
-        case .culture:
-            return word.isCulture
-        case .missed, .thisWeek, .thisMonth:
-            return true
-        }
-    }
+    private static let kinds: [HistoryFilter] = [.noun, .verb, .adjective, .culture]
 
     private static let english: [[String]] = {
         var calendar = Calendar(identifier: .gregorian)
@@ -99,7 +79,7 @@ struct HistoryBank {
         return zip(calendar.shortMonthSymbols, calendar.monthSymbols).map { [$0, $1] }
     }()
 
-    static func dateSearchStrings(_ date: Date, calendar: Calendar) -> [String] {
+    private static func dateSearchStrings(_ date: Date, calendar: Calendar) -> [String] {
         let parts = calendar.dateComponents([.year, .month, .day], from: date)
         guard let day = parts.day, let month = parts.month, let year = parts.year,
               english.indices.contains(month - 1) else { return [] }
@@ -114,29 +94,28 @@ struct HistoryBank {
             word.tag,
             word.historyTag
         ]
-        parts.append(contentsOf: partOfSpeechAliases(word))
+        parts.append(contentsOf: aliases(word))
         parts.append(contentsOf: dateSearchStrings(learnedAt, calendar: calendar))
         return parts.joined(separator: " ").lowercased()
     }
 
-    private enum PartKind { case noun, verb, adjective, culture, other }
-
-    private static func partKind(_ word: Word) -> PartKind {
+    /// The filter that matches a word's part of speech, if any.
+    private static func kind(_ word: Word) -> HistoryFilter? {
         if word.isCulture { return .culture }
         let pos = word.partOfSpeech.lowercased()
         if pos.hasPrefix("n") { return .noun }
         if pos.hasPrefix("v") { return .verb }
         if pos.hasPrefix("adj") { return .adjective }
-        return .other
+        return nil
     }
 
-    private static func partOfSpeechAliases(_ word: Word) -> [String] {
-        switch partKind(word) {
+    private static func aliases(_ word: Word) -> [String] {
+        switch kind(word) {
         case .noun: return ["noun", "n", "n."]
         case .verb: return ["verb", "v", "v."]
         case .adjective: return ["adj", "adj.", "adjective"]
         case .culture: return ["culture", "cult"]
-        case .other: return []
+        default: return []
         }
     }
 }

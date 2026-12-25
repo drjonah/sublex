@@ -6,38 +6,12 @@ struct QuietHours: Equatable {
     var endHour: Int
     var endMinute: Int
 
-    static let `default` = QuietHours(startHour: 22, startMinute: 0, endHour: 7, endMinute: 0)
-
     var startMinutes: Int { startHour * 60 + startMinute }
     var endMinutes: Int { endHour * 60 + endMinute }
 }
 
-struct NudgeTrigger: Equatable {
-    var date: Date
-    var isDrop: Bool
-}
-
-/// Pure, deterministic schedule of today's remaining local notifications.
+/// Pure, deterministic schedule of upcoming local notifications.
 enum NudgeScheduler {
-    static func triggers(
-        now: Date,
-        dropHour: Int,
-        dropMinute: Int,
-        intensity: NudgeIntensity,
-        quietHours: QuietHours,
-        isLearnedToday: Bool,
-        calendar: Calendar = .current
-    ) -> [NudgeTrigger] {
-        guard !isLearnedToday else { return [] }
-
-        let drop = dropDate(on: now, hour: dropHour, minute: dropMinute, calendar: calendar)
-        return candidateDates(drop: drop, intensity: intensity, calendar: calendar)
-            .filter { $0 > now }
-            .filter { calendar.isDate($0, inSameDayAs: now) }
-            .filter { !isInQuietHours($0, quietHours: quietHours, calendar: calendar) }
-            .map { NudgeTrigger(date: $0, isDrop: $0 == drop) }
-    }
-
     static func isInQuietHours(_ date: Date, quietHours: QuietHours, calendar: Calendar = .current) -> Bool {
         let start = quietHours.startMinutes
         let end = quietHours.endMinutes
@@ -90,15 +64,13 @@ extension NudgeScheduler {
     static func reminders(for timeline: [WidgetSnapshot], settings: AppSettings,
                           now: Date, calendar: Calendar = .current) -> [Reminder] {
         guard settings.remindersEnabled != false else { return [] }
-        let quiet = QuietHours(startHour: settings.quietStartHour, startMinute: settings.quietStartMinute,
-                               endHour: settings.quietEndHour, endMinute: settings.quietEndMinute)
         var reminders: [Reminder] = []
         for entry in timeline where !entry.isLearned {
             let dates = candidateDates(drop: entry.updatedAt, intensity: settings.nudgeIntensity, calendar: calendar)
             let next = nextDropDate(after: entry.updatedAt, hour: settings.dropHour, minute: settings.dropMinute,
                                     calendar: calendar)
             for date in dates where date > now && date < next {
-                guard !isInQuietHours(date, quietHours: quiet, calendar: calendar) else { continue }
+                guard !isInQuietHours(date, quietHours: settings.quietHours, calendar: calendar) else { continue }
                 let first = date == entry.updatedAt
                 reminders.append(Reminder(date: date, title: first ? "Today’s word" : entry.word,
                                           body: first ? entry.word : entry.definition))

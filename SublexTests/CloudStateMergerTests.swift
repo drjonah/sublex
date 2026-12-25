@@ -63,7 +63,7 @@ final class CloudStateMergerTests: XCTestCase {
         let merged = merger.merge(local, remote, now: date(22, 12))
         XCTAssertEqual(merged.currentStreak, 3)
         XCTAssertEqual(merged.bestStreak, 9)
-        XCTAssertEqual(merged.lastLearnedDropDay, merger.dropDay(for: date(22)))
+        XCTAssertEqual(merged.lastLearnedDropDay, date(22, 0))
     }
 
     func testMissedDayResetsCurrentStreakWithoutWipingBest() {
@@ -185,15 +185,19 @@ final class CloudSyncEngineTests: XCTestCase {
         return calendar
     }
 
+    private var merger: CloudStateMerger {
+        CloudStateMerger(calendar: calendar, dropTime: 7 * 3600)
+    }
+
     func date(_ day: Int, hour: Int = 9, minute: Int = 0) -> Date {
         calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
     }
 
     func testNoAccountLeavesLocalStateUnchanged() async {
         let local = CloudUserState(learned: ["laconic": date(20)], currentStreak: 1, bestStreak: 1)
-        let client = MemoryCloudDatabaseClient(availability: .noAccount, remote: CloudUserState(learned: ["kayfabe": date(21)]))
+        let client = MemoryCloudDatabaseClient(available: false, remote: CloudUserState(learned: ["kayfabe": date(21)]))
         let engine = CloudSyncEngine(client: client)
-        let result = await engine.sync(local: local, now: date(21))
+        let result = await engine.sync(local: local, now: date(21), merger: merger)
         XCTAssertEqual(result.status, .unavailable)
         XCTAssertFalse(result.didChangeLocal)
         XCTAssertEqual(result.state.learned, local.learned)
@@ -201,24 +205,12 @@ final class CloudSyncEngineTests: XCTestCase {
         XCTAssertEqual(Set((client.remote?.learned ?? [:]).keys), ["kayfabe"])
     }
 
-    func testRestrictedAndUnavailableAreLocalNoOps() async {
-        for availability in [CloudAccountAvailability.restricted, .couldNotDetermine, .unavailable] {
-            let local = CloudUserState(learned: ["laconic": date(20)])
-            let client = MemoryCloudDatabaseClient(availability: availability, remote: CloudUserState(learned: ["kayfabe": date(21)]))
-            let engine = CloudSyncEngine(client: client)
-            let result = await engine.sync(local: local, now: date(21))
-            XCTAssertEqual(result.status, .unavailable, "\(availability)")
-            XCTAssertEqual(result.state.learned, local.learned)
-            XCTAssertTrue(client.saved.isEmpty)
-        }
-    }
-
     func testFetchFailureLeavesLocalStateUnchanged() async {
         let local = CloudUserState(learned: ["laconic": date(20)])
-        let client = MemoryCloudDatabaseClient(availability: .available, remote: CloudUserState(learned: ["kayfabe": date(21)]))
+        let client = MemoryCloudDatabaseClient(remote: CloudUserState(learned: ["kayfabe": date(21)]))
         client.fetchError = URLError(.notConnectedToInternet)
         let engine = CloudSyncEngine(client: client)
-        let result = await engine.sync(local: local, now: date(21))
+        let result = await engine.sync(local: local, now: date(21), merger: merger)
         XCTAssertEqual(result.status, .unavailable)
         XCTAssertFalse(result.didChangeLocal)
         XCTAssertEqual(result.state.learned, local.learned)
@@ -226,13 +218,11 @@ final class CloudSyncEngineTests: XCTestCase {
     }
 
     func testSuccessfulSyncMergesRemoteLearnedWordAndUploads() async {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
         let local = CloudUserState(learned: ["laconic": date(20)], currentStreak: 1, bestStreak: 1)
         let remote = CloudUserState(learned: ["kayfabe": date(20)], currentStreak: 1, bestStreak: 1)
-        let client = MemoryCloudDatabaseClient(availability: .available, remote: remote)
-        let engine = CloudSyncEngine(client: client, calendar: calendar, dropTime: 7 * 3600)
-        let result = await engine.sync(local: local, now: date(20))
+        let client = MemoryCloudDatabaseClient(remote: remote)
+        let engine = CloudSyncEngine(client: client)
+        let result = await engine.sync(local: local, now: date(20), merger: merger)
         XCTAssertEqual(result.status, .on)
         XCTAssertTrue(result.didChangeLocal)
         XCTAssertEqual(Set(result.state.learned.keys), ["laconic", "kayfabe"])
@@ -245,20 +235,18 @@ final class CloudSyncEngineTests: XCTestCase {
         client.conflict = CloudUserState(learned: ["remote": date(20)])
         let engine = CloudSyncEngine(client: client)
         let local = CloudUserState(learned: ["local": date(21)])
-        let result = await engine.sync(local: local, now: date(21))
+        let result = await engine.sync(local: local, now: date(21), merger: merger)
         XCTAssertEqual(result.status, .on)
         XCTAssertEqual(Set(result.state.learned.keys), ["local", "remote"])
         XCTAssertEqual(client.saved, [result.state])
     }
 
     func testRepeatedSyncIsIdempotent() async {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
         let local = CloudUserState(learned: ["laconic": date(20)], currentStreak: 1, bestStreak: 1)
-        let client = MemoryCloudDatabaseClient(availability: .available, remote: local)
-        let engine = CloudSyncEngine(client: client, calendar: calendar, dropTime: 7 * 3600)
-        let first = await engine.sync(local: local, now: date(20))
-        let second = await engine.sync(local: first.state, now: date(20))
+        let client = MemoryCloudDatabaseClient(remote: local)
+        let engine = CloudSyncEngine(client: client)
+        let first = await engine.sync(local: local, now: date(20), merger: merger)
+        let second = await engine.sync(local: first.state, now: date(20), merger: merger)
         XCTAssertEqual(first.state, second.state)
         XCTAssertFalse(second.didChangeLocal)
     }
@@ -274,10 +262,10 @@ final class CloudSyncEngineTests: XCTestCase {
             Word(id: "w1", word: "w1", phonetic: "", partOfSpeech: "adj.", category: .vocab,
                  definition: "d", example: "e", links: [])
         ]
-        let store = ProgressStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let store = ProgressStore.temporary()
         let remote = CloudUserState(learned: ["w0": date(20)], currentStreak: 1, bestStreak: 1)
-        let client = MemoryCloudDatabaseClient(availability: .available, remote: remote)
-        let cloud = CloudSyncEngine(client: client, calendar: calendar, dropTime: 7 * 3600)
+        let client = MemoryCloudDatabaseClient(remote: remote)
+        let cloud = CloudSyncEngine(client: client)
         let model = AppModel(words: words, store: store, engine: engine, cloudSync: cloud, clock: { self.date(20) })
         model.learn()
         await model.syncCloudNow()
@@ -294,7 +282,7 @@ final class CloudSyncEngineTests: XCTestCase {
         let client = MemoryCloudDatabaseClient(remote: remote)
         let widget = WidgetSnapshotStore(defaults: UserDefaults(suiteName: UUID().uuidString)!)
         let activity = RecordingLiveActivitySync()
-        let store = ProgressStore(fileURL: URL.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let store = ProgressStore.temporary()
         let model = AppModel(words: WordFeed.bundled(in: Bundle(for: AppModel.self)), store: store,
                              engine: QueueEngine(calendar: calendar), widgetStore: widget, liveActivities: activity,
                              cloudSync: CloudSyncEngine(client: client), clock: { now })
@@ -316,7 +304,7 @@ final class CloudSyncEngineTests: XCTestCase {
         XCTAssertEqual(model.today?.id, "ubiquitous")
         XCTAssertTrue(model.isLearned)
         XCTAssertEqual(model.streak, 1)
-        XCTAssertEqual(widget.load()?.isLearned, true)
+        XCTAssertEqual(widget.timeline().first?.isLearned, true)
         XCTAssertEqual(activity.lastSync?.isLearned, true)
         XCTAssertEqual(activity.lastSync?.upcomingWord?.id, "equanimity")
 
@@ -332,7 +320,7 @@ final class CloudSyncEngineTests: XCTestCase {
         east.timeZone = TimeZone(identifier: "America/New_York")!
         var now = west.date(from: DateComponents(year: 2026, month: 12, day: 20, hour: 9))!
         let words = WordFeed.bundled(in: Bundle(for: AppModel.self))
-        let store = ProgressStore(fileURL: URL.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let store = ProgressStore.temporary()
         let cloud = CloudSyncEngine(client: MemoryCloudDatabaseClient())
         let home = AppModel(words: words, store: store, engine: QueueEngine(calendar: west), cloudSync: cloud, clock: { now })
         home.learn()
@@ -354,7 +342,7 @@ final class CloudSyncEngineTests: XCTestCase {
 
     func testConcurrentEditAndFailedSave() async {
         let client = MemoryCloudDatabaseClient()
-        let store = ProgressStore(fileURL: URL.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let store = ProgressStore.temporary()
         let model = AppModel(words: WordFeed.bundled(in: Bundle(for: AppModel.self)), store: store,
                              cloudSync: CloudSyncEngine(client: client))
         client.onFetch = { _ = model.createList(named: "While syncing") }
@@ -380,7 +368,7 @@ final class CloudSyncEngineTests: XCTestCase {
             Word(id: "w0", word: "w0", phonetic: "", partOfSpeech: "adj.", category: .vocab,
                  definition: "d", example: "e", links: [])
         ]
-        let store = ProgressStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let store = ProgressStore.temporary()
         let model = AppModel(words: words, store: store, clock: { self.date(20) })
         model.learn()
         await model.syncCloudNow()
@@ -392,7 +380,7 @@ final class CloudSyncEngineTests: XCTestCase {
 /// In-memory stand-in used by unit tests. Never talks to CloudKit.
 @MainActor
 private final class MemoryCloudDatabaseClient: CloudDatabaseClient {
-    var availability: CloudAccountAvailability
+    private let available: Bool
     var remote: CloudUserState?
     var fetchError: Error?
     var saveError: Error?
@@ -400,12 +388,12 @@ private final class MemoryCloudDatabaseClient: CloudDatabaseClient {
     var conflict: CloudUserState?
     private(set) var saved: [CloudUserState] = []
 
-    init(availability: CloudAccountAvailability = .available, remote: CloudUserState? = nil) {
-        self.availability = availability
+    init(available: Bool = true, remote: CloudUserState? = nil) {
+        self.available = available
         self.remote = remote
     }
 
-    func accountAvailability() async -> CloudAccountAvailability { availability }
+    func isAvailable() async -> Bool { available }
 
     func fetchState() async throws -> CloudUserState? {
         if let fetchError { throw fetchError }

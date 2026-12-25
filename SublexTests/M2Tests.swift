@@ -100,7 +100,7 @@ final class WordFeedM2Tests: XCTestCase {
 
 final class ListsCRUDTests: XCTestCase {
     func tempStore() -> ListsStore {
-        ListsStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json"))
+        ListsStore.temporary()
     }
 
     func words() -> [Word] {
@@ -114,7 +114,7 @@ final class ListsCRUDTests: XCTestCase {
 
     @MainActor
     func makeModel(store: ListsStore) -> AppModel {
-        let progress = ProgressStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json"))
+        let progress = ProgressStore.temporary()
         let suite = "m2.lists.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
@@ -190,19 +190,20 @@ final class HistorySearchTests: XCTestCase {
 
     func testSearchByWordDefinitionCaseAndOrder() {
         let learned = ["laconic": date(20), "kayfabe": date(19), "eschew": date(18)]
-        let all = HistoryBank.entries(learned: learned, words: catalog)
+        let bank = HistoryBank(learned: learned, words: catalog)
+        let all = bank.results()
         XCTAssertEqual(all.map(\.word.id), ["laconic", "kayfabe", "eschew"])
 
-        XCTAssertEqual(HistoryBank.entries(learned: learned, words: catalog, query: "LACONIC").map(\.word.id), ["laconic"])
-        XCTAssertEqual(HistoryBank.entries(learned: learned, words: catalog, query: "staged").map(\.word.id), ["kayfabe"])
-        XCTAssertEqual(HistoryBank.entries(learned: learned, words: catalog, query: "BRIEF").map(\.word.id), ["laconic"])
-        XCTAssertTrue(HistoryBank.entries(learned: learned, words: catalog, query: "zzzz").isEmpty)
+        XCTAssertEqual(bank.results(query: "LACONIC").map(\.word.id), ["laconic"])
+        XCTAssertEqual(bank.results(query: "staged").map(\.word.id), ["kayfabe"])
+        XCTAssertEqual(bank.results(query: "BRIEF").map(\.word.id), ["laconic"])
+        XCTAssertTrue(bank.results(query: "zzzz").isEmpty)
     }
 
     func testUnlearnedWordIsExcludedFromLearnedHistory() {
         var engine = QueueEngine()
         let state = engine.seeded(words: Array(catalog.values), now: date(20))
-        XCTAssertTrue(HistoryBank.entries(learned: state.learned, words: catalog).isEmpty)
+        XCTAssertTrue(HistoryBank(learned: state.learned, words: catalog).results().isEmpty)
     }
 }
 
@@ -239,6 +240,30 @@ final class SettingsTests: XCTestCase {
         defaults.removePersistentDomain(forName: suite)
     }
 
+    func testTimesAndTogglesUpdateStoredFields() {
+        var settings = AppSettings.default
+        settings.dropTimeDate = Calendar.current.date(bySettingHour: 9, minute: 45, second: 0, of: Date())!
+        settings.quietStartDate = Calendar.current.date(bySettingHour: 21, minute: 15, second: 0, of: Date())!
+        settings.quietEndDate = Calendar.current.date(bySettingHour: 6, minute: 30, second: 0, of: Date())!
+        XCTAssertEqual(settings.dropTimeInterval, TimeInterval(9 * 3600 + 45 * 60))
+        XCTAssertEqual(settings.quietHours, QuietHours(startHour: 21, startMinute: 15, endHour: 6, endMinute: 30))
+
+        XCTAssertTrue(settings.showsDynamicIsland)
+        XCTAssertTrue(settings.usesGameCenter)
+        settings.showsDynamicIsland = false
+        settings.usesGameCenter = false
+        XCTAssertEqual(settings.dynamicIslandEnabled, false)
+        XCTAssertEqual(settings.gameCenterEnabled, false)
+    }
+
+    @MainActor
+    func testControlsUpdatePreferences() {
+        let model = AppModel(words: mixedWords(), store: .temporary())
+        model.binding(\.nudgeIntensity).wrappedValue = .relentless
+        XCTAssertEqual(model.settings.nudgeIntensity, .relentless)
+        XCTAssertEqual(model.binding(\.nudgeIntensity).wrappedValue, .relentless)
+    }
+
     @MainActor
     func testAppModelSettingsPersistAcrossReload() {
         let progressURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
@@ -251,9 +276,11 @@ final class SettingsTests: XCTestCase {
                              listsStore: ListsStore(fileURL: listsURL), settingsStore: settingsStore)
         XCTAssertEqual(model.pronunciationStyle, .simple)
         model.pronunciationStyle = .ipa
-        model.setAppearance(.light)
-        model.setNudgeIntensity(.gentle)
-        model.setWidgetDisplay(.wordOnly)
+        model.updateSettings {
+            $0.appearance = .light
+            $0.nudgeIntensity = .gentle
+            $0.widgetDisplay = .wordOnly
+        }
         let assigned = model.today?.id
         XCTAssertEqual(model.today?.id, assigned)
 
