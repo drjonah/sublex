@@ -79,6 +79,26 @@ final class AchievementEvaluatorTests: XCTestCase {
         XCTAssertEqual(progress.first { $0.achievement == .reviewPerfect }?.percentComplete, 0)
     }
 
+    func testAdvancedSkipsStoredProgressAndFinishedAchievements() {
+        let progress = AchievementEvaluator.allProgress(
+            currentStreak: 7, bestStreak: 7, learnedCount: 10, perfectReviewSessions: 0
+        )
+        let first = AchievementEvaluator.advanced(progress, beyond: [:])
+        XCTAssertFalse(first.contains { $0.achievement == .reviewPerfect })
+        XCTAssertTrue(first.contains { $0.achievement == .streak7 })
+
+        let stored = Dictionary(uniqueKeysWithValues: progress.map { ($0.id, $0.percentComplete) })
+        XCTAssertTrue(AchievementEvaluator.advanced(progress, beyond: stored).isEmpty)
+
+        let next = AchievementEvaluator.allProgress(
+            currentStreak: 8, bestStreak: 8, learnedCount: 11, perfectReviewSessions: 0
+        )
+        XCTAssertEqual(
+            AchievementEvaluator.advanced(next, beyond: stored).map(\.achievement),
+            [.streak30, .streak100, .words50, .words100, .words365]
+        )
+    }
+
     private func percent(
         _ achievement: SublexAchievement,
         current: Int = 0,

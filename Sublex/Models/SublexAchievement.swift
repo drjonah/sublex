@@ -88,6 +88,11 @@ enum AchievementEvaluator {
         }
     }
 
+    /// Progress that exceeds the percentages already stored by Game Center.
+    static func advanced(_ progress: [AchievementProgress], beyond stored: [String: Double]) -> [AchievementProgress] {
+        progress.filter { $0.percentComplete > (stored[$0.id] ?? 0) }
+    }
+
     static func clampedPercent(_ value: Int, target: Int) -> Double {
         guard target > 0 else { return 0 }
         let ratio = Double(max(0, value)) / Double(target) * 100

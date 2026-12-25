@@ -24,7 +24,12 @@ final class NoOpGameCenterReporting: GameCenterReporting {
 final class GameCenterManager: NSObject, GameCenterReporting {
     private(set) var isAuthenticated = false
     private var didInstallHandler = false
-    private var pendingCompletions: [@MainActor () -> Void] = []
+    private var authenticationChanged: (@MainActor () -> Void)?
+    /// Percentages Game Center already holds for `storedPlayerID`. `nil` until loaded.
+    private var stored: [String: Double]?
+    private var storedPlayerID: String?
+    private var pending: [AchievementProgress] = []
+    private var isLoading = false
 
     override init() {
         super.init()
@@ -38,8 +43,10 @@ final class GameCenterManager: NSObject, GameCenterReporting {
             completion()
             return
         }
-        pendingCompletions.append(completion)
-        guard !didInstallHandler else { return }
+        isAuthenticated = false
+        // GameKit can call the handler again after a later sign-in, so keep the latest callback.
+        authenticationChanged = completion
+        guard !didInstallHandler else { completion(); return }
         didInstallHandler = true
         GKLocalPlayer.local.authenticateHandler = { [weak self] viewController, _ in
             // Drop the system sign-in controller. Sublex never forces Game Center login.
@@ -50,24 +57,62 @@ final class GameCenterManager: NSObject, GameCenterReporting {
         }
     }
 
+    /// Sends only progress beyond what Game Center holds. Reporting a finished
+    /// achievement again can repeat its banner on every launch.
     func report(_ progress: [AchievementProgress]) {
         hideAccessPoint()
         guard isAuthenticated, GKLocalPlayer.local.isAuthenticated, !progress.isEmpty else { return }
-        let achievements = progress.map { item -> GKAchievement in
+        let playerID = GKLocalPlayer.local.gamePlayerID
+        if storedPlayerID != playerID {
+            storedPlayerID = playerID
+            stored = nil
+            isLoading = false
+        }
+        guard let stored else {
+            pending = progress
+            loadStored(for: playerID)
+            return
+        }
+        let advanced = AchievementEvaluator.advanced(progress, beyond: stored)
+        guard !advanced.isEmpty else { return }
+        for item in advanced { self.stored?[item.id] = item.percentComplete }
+        let achievements = advanced.map { item -> GKAchievement in
             let achievement = GKAchievement(identifier: item.id)
             achievement.percentComplete = item.percentComplete
             achievement.showsCompletionBanner = true
             return achievement
         }
-        GKAchievement.report(achievements) { _ in }
+        GKAchievement.report(achievements) { [weak self] error in
+            guard error != nil else { return }
+            // Reload before the next report so failed progress is sent again.
+            Task { @MainActor in
+                guard let self, self.storedPlayerID == playerID else { return }
+                self.stored = nil
+            }
+        }
+    }
+
+    private func loadStored(for playerID: String) {
+        guard !isLoading else { return }
+        isLoading = true
+        GKAchievement.loadAchievements { [weak self] achievements, error in
+            let failed = error != nil
+            let percentages = (achievements ?? []).map { ($0.identifier, $0.percentComplete) }
+            Task { @MainActor in
+                guard let self, self.storedPlayerID == playerID else { return }
+                self.isLoading = false
+                // Progress is cumulative, so the next activation or learned word retries.
+                guard !failed else { return }
+                self.stored = Dictionary(percentages, uniquingKeysWith: max)
+                self.report(self.pending)
+            }
+        }
     }
 
     private func finishAuthentication() {
         hideAccessPoint()
         isAuthenticated = GKLocalPlayer.local.isAuthenticated
-        let completions = pendingCompletions
-        pendingCompletions.removeAll()
-        completions.forEach { $0() }
+        authenticationChanged?()
     }
 
     private func hideAccessPoint() {
