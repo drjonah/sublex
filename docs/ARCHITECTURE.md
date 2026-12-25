@@ -26,6 +26,8 @@ NotificationManager serializes changes to pending requests and removes obsolete 
 
 Only the signed iPhone app uses CloudKit. The simulator, test host, screenshot fixtures and widget stay local. The app binds local progress to the first available iCloud user record ID. Sync pauses if a different account signs in, keeping local files intact.
 
+Game Center reporting stays behind `GameCenterReporting`. The live manager authenticates with `GKLocalPlayer` only when the Game Center preference is on, never presents a sign-in sheet, and leaves `GKAccessPoint` inactive. Simulator tests inject a mock and do not call GameKit. Achievement identifiers live in `SublexAchievement` and must match App Store Connect. Perfect five-card review counts persist on `QueueState` as an optional field so older progress files still decode. Review ratings and that count stay local.
+
 The app reads and saves one record in the default zone of the private database in `iCloud.app.sublex.Sublex`. The record type is `SublexSnapshot`, the record name is `snapshot-v1`, and the fields are `version` (Int64, currently 1) and `payload` (Asset containing a JSON-encoded CloudUserState). Before release, provision the app and container, create both fields in Development and deploy this schema to Production. No query indexes are needed.
 
 Saving the fetched record preserves its change tag. A conflict triggers a fresh read and merge. Other errors leave local data intact. Daily credits are Gregorian dates, separate from the first time a word was learned. List removals and per-word edits carry timestamps so offline copies can reconcile. The app stores list deletion dates in the same local file as the lists. Review ratings and preferences stay local.

@@ -29,6 +29,10 @@ struct ReviewSession: Equatable {
 
     var isEmpty: Bool { plannedCount == 0 }
     var isComplete: Bool { !isEmpty && index >= queue.count }
+    /// Sharp Recall requires a full five-card deck and no Again ratings.
+    var isPerfectFiveCardSession: Bool {
+        isComplete && plannedCount == Self.defaultLimit && missedIDs.isEmpty
+    }
     var position: Int { min(index + 1, plannedCount) }
     var total: Int { plannedCount }
     var progressLabel: String {

@@ -21,6 +21,8 @@ struct QueueState: Codable, Equatable {
     /// IDs skipped on `skipDropDay`. Cleared when the shared calendar day rolls.
     var skippedToday: [String]?
     var skipDropDay: Date?
+    /// Missing on upgrades. Count of completed 5/5 flashcard sessions with no retries.
+    var perfectReviewCount: Int?
 
     var isCurrentLearned: Bool {
         // A word can recur in a later rotation. Only credit the assigned day.
