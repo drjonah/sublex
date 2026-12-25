@@ -281,18 +281,16 @@ final class CloudSyncEngineTests: XCTestCase {
         let remote = CloudUserState(learned: ["ubiquitous": date(24, hour: 6)], learnedDays: ["2026-12-24"])
         let client = MemoryCloudDatabaseClient(remote: remote)
         let widget = WidgetSnapshotStore(defaults: UserDefaults(suiteName: UUID().uuidString)!)
-        let activity = RecordingLiveActivitySync()
+        let activity = FakeLiveActivities()
         let store = ProgressStore.temporary()
         let model = AppModel(words: WordFeed.bundled(in: Bundle(for: AppModel.self)), store: store,
                              engine: QueueEngine(calendar: calendar), widgetStore: widget, liveActivities: activity,
                              cloudSync: CloudSyncEngine(client: client), clock: { now })
         model.updateSettings { $0.remindersEnabled = true }
-        XCTAssertEqual(activity.lastSync?.upcomingWord?.id, "ubiquitous")
 
         await model.syncCloudNow()
         XCTAssertFalse(model.isLearned)
         XCTAssertEqual(model.streak, 0)
-        XCTAssertNil(activity.lastSync?.upcomingWord)
         let timeline = widget.timeline()
         XCTAssertEqual(timeline.first { $0.updatedAt == drop }?.isLearned, true)
         let alerts = NudgeScheduler.reminders(for: timeline, settings: model.settings, now: now, calendar: calendar)
@@ -306,7 +304,6 @@ final class CloudSyncEngineTests: XCTestCase {
         XCTAssertEqual(model.streak, 1)
         XCTAssertEqual(widget.timeline().first?.isLearned, true)
         XCTAssertEqual(activity.lastSync?.isLearned, true)
-        XCTAssertEqual(activity.lastSync?.upcomingWord?.id, "equanimity")
 
         await model.syncCloudNow()
         XCTAssertTrue(model.isLearned)

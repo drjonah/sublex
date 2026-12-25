@@ -248,9 +248,9 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(settings.dropTimeInterval, TimeInterval(9 * 3600 + 45 * 60))
         XCTAssertEqual(settings.quietHours, QuietHours(startHour: 21, startMinute: 15, endHour: 6, endMinute: 30))
 
-        XCTAssertTrue(settings.showsDynamicIsland)
-        settings.showsDynamicIsland = false
-        XCTAssertEqual(settings.dynamicIslandEnabled, false)
+        XCTAssertTrue(settings.allowsPinning)
+        settings.allowsPinning = false
+        XCTAssertEqual(settings.pinningEnabled, false)
     }
 
     @MainActor

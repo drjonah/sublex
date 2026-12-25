@@ -19,7 +19,6 @@ struct SublexWordAttributes: ActivityAttributes {
 
     /// Calendar day this activity represents, as `yyyy-MM-dd`.
     var dayID: String
-    var scheduledStart: Date?
 }
 
 extension SublexWordAttributes.ContentState {

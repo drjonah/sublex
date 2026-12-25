@@ -4,6 +4,8 @@ struct SettingsView: View {
     @Bindable var model: AppModel
     @ObservedObject var notifications: NotificationManager
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var canPin = true
     @State private var requesting = false
     @State private var showAchievements = false
     @State private var showSignInHelp = false
@@ -35,6 +37,22 @@ struct SettingsView: View {
                         LabeledContent("Quiet hours", value: quietLabel)
                     }
                 }
+            }
+            Section {
+                if canPin {
+                    Toggle("Pin words", isOn: model.binding(\.allowsPinning))
+                        .tint(SublexTheme.switchTint)
+                } else {
+                    Button("Allow Live Activities in Settings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
+                }
+            } header: {
+                Text("Lock Screen")
+            } footer: {
+                Text(canPin
+                    ? "Tap the pin on Today to show the word on your Lock Screen and in the Dynamic Island."
+                    : "Live Activities are off for Sublex in iOS Settings, so words can’t be pinned.")
             }
             Section("Appearance") {
                 Picker("Theme", selection: model.binding(\.appearance)) {
@@ -74,6 +92,7 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("Settings")
+        .onChange(of: scenePhase, initial: true) { canPin = model.areLiveActivitiesEnabled }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .task {

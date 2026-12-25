@@ -26,8 +26,8 @@ struct AppSettings: Codable, Equatable {
     var quietEndHour: Int = 7
     var quietEndMinute: Int = 0
     var widgetDisplay: WidgetDisplay = .wordAndDefinition
-    /// Missing on upgrades. Treat `nil` as On.
-    var dynamicIslandEnabled: Bool?
+    /// Missing on upgrades. Treat `nil` as On. Replaces `dynamicIslandEnabled`, which unpinning a word also turned off.
+    var pinningEnabled: Bool?
 
     static let `default` = AppSettings()
 
@@ -54,9 +54,9 @@ struct AppSettings: Codable, Equatable {
         QuietHours(startHour: quietStartHour, startMinute: quietStartMinute, endHour: quietEndHour, endMinute: quietEndMinute)
     }
 
-    var showsDynamicIsland: Bool {
-        get { dynamicIslandEnabled ?? true }
-        set { dynamicIslandEnabled = newValue }
+    var allowsPinning: Bool {
+        get { pinningEnabled ?? true }
+        set { pinningEnabled = newValue }
     }
 
     private static func time(hour: Int, minute: Int) -> Date {
