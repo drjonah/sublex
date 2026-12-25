@@ -258,22 +258,25 @@ final class AppModel {
         liveActivities?.areActivitiesEnabled ?? false
     }
 
-    /// Whether today's word is on the Lock Screen. A learned word has left it,
-    /// so the pin then tells whether future words will appear.
+    /// Whether today's word is on the Lock Screen right now.
     var isPinned: Bool {
-        guard settings.showsDynamicIsland, areLiveActivitiesEnabled, let day = state.currentDropDay else { return false }
-        return isLearned || shownActivityDays.contains(engine.calendar.civilDateString(for: day))
+        guard settings.showsDynamicIsland, areLiveActivitiesEnabled, let dropDayID else { return false }
+        return shownActivityDays.contains(dropDayID)
+    }
+
+    private var dropDayID: String? {
+        state.currentDropDay.map { engine.calendar.civilDateString(for: $0) }
     }
 
     func togglePin() {
-        if isPinned {
-            updateSettings { $0.showsDynamicIsland = false }
-        } else if settings.showsDynamicIsland {
-            // Swiped away or timed out. Only an explicit pin brings the word back today.
-            syncLiveActivity(pin: true)
-        } else {
-            updateSettings { $0.showsDynamicIsland = true }
+        let pin = !isPinned
+        let learnedDay = pin && isLearned ? dropDayID : nil
+        updateSettings {
+            $0.showsDynamicIsland = pin
+            $0.learnedPinDay = learnedDay
         }
+        // Only an explicit pin brings back a word that was learned, swiped away or timed out.
+        if pin { syncLiveActivity(pin: true) }
     }
 
     #if DEBUG
@@ -384,6 +387,7 @@ final class AppModel {
             preferenceEnabled: settings.showsDynamicIsland,
             word: today,
             isLearned: isLearned,
+            keepsLearned: settings.learnedPinDay == dropDayID,
             date: day,
             nextDrop: nextDrop,
             upcomingWord: upcoming,

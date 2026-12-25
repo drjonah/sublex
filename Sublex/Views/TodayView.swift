@@ -109,7 +109,7 @@ struct TodayView: View {
         } label: {
             icon(model.isPinned ? "pin.fill" : "pin")
         }
-        .accessibilityLabel(model.isLearned ? "Pin future words" : "Pin word")
+        .accessibilityLabel("Pin word")
         .accessibilityValue(model.isPinned ? "On" : "Off")
         .accessibilityAddTraits(.isToggle)
         .accessibilityHint("Shows the word on the Lock Screen and, where available, the Dynamic Island")

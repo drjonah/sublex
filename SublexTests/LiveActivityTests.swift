@@ -211,14 +211,27 @@ final class LiveActivityLifecycleTests: XCTestCase {
         XCTAssertTrue(fake.lastPin)
     }
 
-    func testPinShowsThePreferenceOnceLearned() {
-        let model = makeModel(liveActivities: RecordingLiveActivitySync())
+    func testALearnedWordCanBePinnedAgain() throws {
+        let fake = RecordingLiveActivitySync()
+        let model = makeModel(liveActivities: fake)
+        fake.show()
         model.learn()
+        XCTAssertNil(fake.lastSync?.content(activitiesEnabled: true))
+        fake.shownDaysChanged?([])
+        XCTAssertFalse(model.isPinned)
+
+        model.togglePin()
+        XCTAssertTrue(fake.lastPin)
+        let shown = try XCTUnwrap(fake.lastSync?.content(activitiesEnabled: true))
+        XCTAssertTrue(shown.isLearned)
+        fake.show()
         XCTAssertTrue(model.isPinned)
+        model.refresh()
+        XCTAssertNotNil(fake.lastSync?.content(activitiesEnabled: true))
+
         model.togglePin()
         XCTAssertFalse(model.isPinned)
-        model.togglePin()
-        XCTAssertTrue(model.isPinned)
+        XCTAssertNil(fake.lastSync?.content(activitiesEnabled: true))
     }
 
     func testBlockedLiveActivitiesAreNeverPinned() {

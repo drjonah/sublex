@@ -7,6 +7,8 @@ struct LiveActivityRequest: Equatable {
     var preferenceEnabled: Bool
     var word: Word?
     var isLearned: Bool
+    /// The user pinned this word after learning it.
+    var keepsLearned = false
     var date: Date
     var nextDrop: Date
     var upcomingWord: Word?
@@ -14,8 +16,8 @@ struct LiveActivityRequest: Equatable {
 
     /// What to show now, or `nil` to end today's activity.
     func content(activitiesEnabled: Bool, calendar: Calendar = .current) -> SublexWordAttributes.ContentState? {
-        guard preferenceEnabled, activitiesEnabled, let word, !isLearned else { return nil }
-        return .make(word: word, isLearned: false, date: date, calendar: calendar)
+        guard preferenceEnabled, activitiesEnabled, let word, !isLearned || keepsLearned else { return nil }
+        return .make(word: word, isLearned: isLearned, date: date, calendar: calendar)
     }
 }
 
