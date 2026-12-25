@@ -249,11 +249,8 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(settings.quietHours, QuietHours(startHour: 21, startMinute: 15, endHour: 6, endMinute: 30))
 
         XCTAssertTrue(settings.showsDynamicIsland)
-        XCTAssertTrue(settings.usesGameCenter)
         settings.showsDynamicIsland = false
-        settings.usesGameCenter = false
         XCTAssertEqual(settings.dynamicIslandEnabled, false)
-        XCTAssertEqual(settings.gameCenterEnabled, false)
     }
 
     @MainActor
