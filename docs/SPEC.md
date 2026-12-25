@@ -20,4 +20,6 @@ The stacked-card action appears after learning a word. Each session selects up t
 
 Use native controls for daily time, reminders, theme and widget definition visibility. Ask for permission when enabling notifications. Show frequency and quiet hours only while enabled. The default quiet period runs from 10 PM to 7 AM. A notification or widget opens Today.
 
+Game Center is on by default. Settings can turn it off to hide achievement banners. When the player is signed in, Achievements opens Apple’s Game Center list. Progress covers 7-, 30- and 100-day streaks, 10, 50, 100 and 365 learned words, and one perfect five-card flashcard session.
+
 Home Screen widgets support small and medium sizes. Lock Screen widgets support rectangular and inline sizes. Inline always shows the word alone.

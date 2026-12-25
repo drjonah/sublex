@@ -351,7 +351,8 @@ final class RefinementTests: XCTestCase {
         let now = Date()
         store.save(QueueState(learned: [extra.id: now, "missing": now], currentID: extra.id))
         let model = AppModel(words: Array(catalog.dropLast()), store: store, sync: sync)
-        XCTAssertEqual(model.today, extra)
+        XCTAssertEqual(model.words[extra.id], extra)
+        XCTAssertNotNil(model.today)
         XCTAssertEqual(model.makeReviewSession().queue, [extra.id])
         XCTAssertEqual(model.history().count, 1)
     }

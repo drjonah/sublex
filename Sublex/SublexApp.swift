@@ -25,7 +25,8 @@ struct SublexApp: App {
         _model = State(initialValue: AppModel(
             words: words, store: .default, listsStore: .default, settingsStore: .default,
             widgetStore: .shared, reviewStore: .default,
-            notifications: manager, liveActivities: LiveActivityManager(), sync: FeedSync(), cloudSync: CloudSyncEngine()
+            notifications: manager, liveActivities: LiveActivityManager(), sync: FeedSync(), cloudSync: CloudSyncEngine(),
+            gameCenter: GameCenterManager()
         ))
     }
 

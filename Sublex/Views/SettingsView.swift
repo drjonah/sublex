@@ -5,6 +5,7 @@ struct SettingsView: View {
     @ObservedObject var notifications: NotificationManager
     @Environment(\.openURL) private var openURL
     @State private var requesting = false
+    @State private var showAchievements = false
 
     private var remindersOn: Bool {
         notifications.isAuthorized && model.settings.remindersEnabled != false
@@ -55,6 +56,24 @@ struct SettingsView: View {
                 Text("Shows the word on the Lock Screen and, where available, the Dynamic Island for up to eight hours or until learned.")
             }
             Section {
+                Toggle("Game Center", isOn: Binding(
+                    get: { model.isGameCenterEnabled },
+                    set: model.setGameCenterEnabled
+                ))
+                if model.isGameCenterEnabled {
+                    if model.isGameCenterAuthenticated {
+                        Button("Achievements") { showAchievements = true }
+                    } else {
+                        LabeledContent("Achievements", value: "Signed out")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            } header: {
+                Text("Achievements")
+            } footer: {
+                Text("Reports streaks, learned words, and a perfect five-card review. Turn Game Center off to hide banners.")
+            }
+            Section {
                 LabeledContent("iCloud Sync", value: model.cloudSyncStatus.label)
                 Button("Sync now") {
                     Task { await model.syncCloudNow() }
@@ -92,6 +111,10 @@ struct SettingsView: View {
         .toolbar(.hidden, for: .tabBar)
         .task {
             await notifications.refreshStatus()
+            model.authenticateGameCenter()
+        }
+        .sheet(isPresented: $showAchievements) {
+            GameCenterAchievementsSheet()
         }
     }
 

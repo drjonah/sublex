@@ -28,6 +28,8 @@ struct AppSettings: Codable, Equatable {
     var widgetDisplay: WidgetDisplay = .wordAndDefinition
     /// Missing on upgrades. Treat `nil` as On.
     var dynamicIslandEnabled: Bool?
+    /// Missing on upgrades. Treat `nil` as On.
+    var gameCenterEnabled: Bool?
 
     static let `default` = AppSettings()
 

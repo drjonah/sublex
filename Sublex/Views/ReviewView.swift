@@ -115,6 +115,9 @@ struct ReviewView: View {
         case .gotIt: session.gotIt(records: &records, now: Date())
         }
         model.saveReviewRecords(records)
+        if session.isComplete {
+            model.completeReviewSession(session)
+        }
     }
 
     private var completion: some View {

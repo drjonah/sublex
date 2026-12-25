@@ -23,7 +23,9 @@ final class AppModel {
     private let notifications: NotificationManager?
     private var scheduledActivityDrop: Date?
     private let liveActivities: LiveActivitySyncing?
+    private let gameCenter: GameCenterReporting?
     private(set) var loadFailed = false
+    private(set) var isGameCenterAuthenticated = false
     var saveFailed = false
     private(set) var cloudSyncStatus: CloudSyncStatus = .unavailable
     private var cloudTombstones: [CloudListTombstone] = []
@@ -53,7 +55,8 @@ final class AppModel {
          ),
          notifications: NotificationManager? = nil,
          liveActivities: LiveActivitySyncing? = nil,
-         sync: FeedSync? = nil, cloudSync: CloudSyncEngine? = nil, clock: @escaping () -> Date = Date.init) {
+         sync: FeedSync? = nil, cloudSync: CloudSyncEngine? = nil,
+         gameCenter: GameCenterReporting? = nil, clock: @escaping () -> Date = Date.init) {
         let now = clock()
         let catalog = WordFeed.merging(words, with: sync?.cached() ?? [])
         self.catalog = catalog
@@ -64,6 +67,7 @@ final class AppModel {
         self.reviewStore = reviewStore
         self.notifications = notifications
         self.liveActivities = liveActivities
+        self.gameCenter = gameCenter
         self.clock = clock
         self.sync = sync
         self.cloudSync = cloudSync
@@ -105,10 +109,15 @@ final class AppModel {
     var streak: Int { state.streak }
     var bestStreak: Int { max(state.bestStreak ?? 0, streak) }
     var canReview: Bool { state.learned.keys.contains { words[$0] != nil } }
+    var learnedCount: Int { state.learned.count }
+    var perfectReviewCount: Int { state.perfectReviewCount ?? 0 }
+    var isGameCenterEnabled: Bool { settings.gameCenterEnabled ?? true }
 
     func learn() {
         guard clock() < nextDrop else { refresh(); return }
-        mutate { engine.learn(&$0, now: clock()) }
+        if mutate({ engine.learn(&$0, now: clock()) }) {
+            reportAchievements()
+        }
     }
 
     func skip() {
@@ -162,6 +171,14 @@ final class AppModel {
     func saveReviewRecords(_ records: [String: ReviewRecord]) {
         reviewRecords = records
         persistReviews()
+    }
+
+    func completeReviewSession(_ session: ReviewSession) {
+        guard session.isComplete else { return }
+        if session.isPerfectFiveCardSession {
+            mutate { $0.perfectReviewCount = ($0.perfectReviewCount ?? 0) + 1 }
+            reportAchievements()
+        }
     }
 
     // MARK: Lists
@@ -295,6 +312,10 @@ final class AppModel {
         updateSettings { $0.dynamicIslandEnabled = enabled }
     }
 
+    func setGameCenterEnabled(_ enabled: Bool) {
+        updateSettings { $0.gameCenterEnabled = enabled }
+    }
+
     func pinTodayToDynamicIsland() {
         syncLiveActivity(pin: true)
     }
@@ -347,6 +368,9 @@ final class AppModel {
         }
         if old.dynamicIslandEnabled != next.dynamicIslandEnabled {
             syncLiveActivity(pin: isDynamicIslandEnabled)
+        }
+        if (old.gameCenterEnabled ?? true) != (next.gameCenterEnabled ?? true), isGameCenterEnabled {
+            authenticateGameCenter()
         }
     }
 
@@ -519,5 +543,34 @@ extension AppModel {
             cloudTombstones = cloud.tombstones
             persistLists()
         }
+        reportAchievements()
+    }
+}
+
+// MARK: - Game Center
+
+extension AppModel {
+    func authenticateGameCenter() {
+        guard isGameCenterEnabled, let gameCenter else { return }
+        gameCenter.authenticate { [weak self] in
+            guard let self else { return }
+            self.isGameCenterAuthenticated = gameCenter.isAuthenticated
+            if self.isGameCenterAuthenticated {
+                self.reportAchievements()
+            }
+        }
+    }
+
+    func reportAchievements() {
+        guard isGameCenterEnabled, let gameCenter, gameCenter.isAuthenticated else { return }
+        isGameCenterAuthenticated = true
+        gameCenter.report(
+            AchievementEvaluator.allProgress(
+                currentStreak: streak,
+                bestStreak: bestStreak,
+                learnedCount: learnedCount,
+                perfectReviewSessions: perfectReviewCount
+            )
+        )
     }
 }
