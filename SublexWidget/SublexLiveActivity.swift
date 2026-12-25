@@ -39,10 +39,13 @@ struct SublexLiveActivity: Widget {
             } compactLeading: {
                 SublexMonogram()
             } compactTrailing: {
-                Circle()
-                    .fill(Color.white.opacity(context.state.isLearned ? 0.28 : 0.85))
-                    .frame(width: 6, height: 6)
-                    .accessibilityLabel(context.state.isLearned ? "Learned" : "Unlearned")
+                Text(context.state.word)
+                    .font(.system(size: 14, design: .serif))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.4)
+                    // A wider island hides the Wi-Fi and battery icons.
+                    .frame(maxWidth: 52)
             } minimal: {
                 SublexMonogram()
             }

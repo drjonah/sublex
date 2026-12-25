@@ -143,11 +143,12 @@ final class LiveActivityLifecycleTests: XCTestCase {
                             date: Date(), nextDrop: Date(), upcomingWord: nil, followingDrop: Date())
     }
 
-    func testOnlyAnUnlearnedWordIsShown() throws {
+    func testAWordIsShownBeforeAndAfterItIsLearned() throws {
         let state = try XCTUnwrap(request().content(activitiesEnabled: true))
         XCTAssertEqual(state.word, "laconic")
         XCTAssertFalse(state.isLearned)
-        XCTAssertNil(request(isLearned: true).content(activitiesEnabled: true))
+        let learned = try XCTUnwrap(request(isLearned: true).content(activitiesEnabled: true))
+        XCTAssertTrue(learned.isLearned)
     }
 
     func testDisabledPreferenceOrAuthorizationDismisses() {
@@ -155,15 +156,15 @@ final class LiveActivityLifecycleTests: XCTestCase {
         XCTAssertNil(request().content(activitiesEnabled: false))
     }
 
-    func testLearnEndsActivityImmediately() {
+    func testAPinnedWordStaysAfterItIsLearned() {
         let fake = RecordingLiveActivitySync()
         let model = makeModel(liveActivities: fake)
-        XCTAssertFalse(model.isLearned)
-        XCTAssertEqual(fake.lastSync?.isLearned, false)
+        fake.show()
         model.learn()
         XCTAssertTrue(model.isLearned)
-        XCTAssertGreaterThanOrEqual(fake.endCount, 1)
         XCTAssertEqual(fake.lastSync?.isLearned, true)
+        XCTAssertEqual(fake.endCount, 0)
+        XCTAssertTrue(model.isPinned)
     }
 
     func testTurningToggleOffEndsActivity() {
@@ -211,13 +212,20 @@ final class LiveActivityLifecycleTests: XCTestCase {
         XCTAssertTrue(fake.lastPin)
     }
 
-    func testPinShowsThePreferenceOnceLearned() {
-        let model = makeModel(liveActivities: RecordingLiveActivitySync())
+    func testALearnedWordCanBeUnpinnedAndPinned() {
+        let fake = RecordingLiveActivitySync()
+        let model = makeModel(liveActivities: fake)
+        fake.show()
         model.learn()
-        XCTAssertTrue(model.isPinned)
         model.togglePin()
         XCTAssertFalse(model.isPinned)
+        XCTAssertNil(fake.lastSync?.content(activitiesEnabled: true))
+        fake.shownDaysChanged?([])
+
         model.togglePin()
+        XCTAssertTrue(fake.lastPin)
+        XCTAssertNotNil(fake.lastSync?.content(activitiesEnabled: true))
+        fake.show()
         XCTAssertTrue(model.isPinned)
     }
 

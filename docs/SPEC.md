@@ -6,7 +6,7 @@ The daily word takes priority. The app uses two native tabs, monochrome controls
 
 Show the word, phonetic spelling, part of speech or culture label, definition, example and links. Support native sharing and saving to multiple lists. The daily time defaults to 7 AM. Mark as learned logs the word, updates the streak and stops its reminders. Today keeps the same word until the next daily drop.
 
-The pin beside the bookmark shows whether the word is on the Lock Screen and, where available, the Dynamic Island. Tap a filled pin to remove the word and stop later ones appearing. Tap an outline pin to show the word and let new ones appear. Removing the word from the Lock Screen returns the pin to an outline for that day. After Mark as learned the word leaves the Lock Screen and the pin shows the choice for later words. Pinning is on by default. When iOS blocks Live Activities, the pin links to iOS Settings. The system ends a pinned word after eight hours.
+The pin beside the bookmark shows whether the word is on the Lock Screen and, where available, the Dynamic Island. Tap a filled pin to remove the word and stop later ones appearing. Tap an outline pin to show the word and let new ones appear. Removing the word from the Lock Screen returns the pin to an outline for that day. A pinned word stays after Mark as learned. The collapsed Dynamic Island shows the word. Pinning is on by default. When iOS blocks Live Activities, the pin links to iOS Settings. The system ends a pinned word after eight hours.
 
 The flame opens the current and best streaks. A full missed day resets the current streak at the next scheduled drop. Missed words remain available for later rotation.
 
