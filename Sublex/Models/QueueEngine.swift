@@ -175,13 +175,11 @@ struct QueueEngine {
         // Replay those credits at each boundary, including widget projections.
         var day = calendar.startOfDay(for: current)
         for offset in 0..<elapsed {
-            if state.lastLearnedDropDay != day {
-                state.streak = 0
-                let id = offset == 0 ? state.currentID : sharedWordID(on: day)
-                if let id, state.learned[id] == nil {
-                    if state.missed == nil { state.missed = [:] }
-                    state.missed?[id] = drop(on: day)
-                }
+            if state.lastLearnedDropDay != day { state.streak = 0 }
+            let id = offset == 0 ? state.currentID : sharedWordID(on: day)
+            if let id, state.learned[id] == nil {
+                if state.missed == nil { state.missed = [:] }
+                state.missed?[id] = drop(on: day)
             }
             day = calendar.date(byAdding: .day, value: 1, to: day) ?? today
             if state.learnedDays?.contains(calendar.civilDateString(for: day)) == true {

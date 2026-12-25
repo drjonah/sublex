@@ -87,7 +87,7 @@ struct TodayView: View {
                     }
                 }
                 .font(.headline)
-                .foregroundStyle(SublexTheme.background)
+                .foregroundStyle(model.isLearned ? SublexTheme.foreground : SublexTheme.background)
                 .frame(maxWidth: .infinity, minHeight: 28)
             }
             .buttonStyle(.borderedProminent)
@@ -103,14 +103,10 @@ struct WordCard: View {
     let style: PronunciationStyle
     var compact = false
     @ScaledMetric(relativeTo: .largeTitle) private var wordSize = 68.0
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text(word.word)
-                .font(SublexTheme.word(compact ? wordSize * 0.72 : wordSize))
-                .minimumScaleFactor(0.55)
-                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+            WordTitle(word: word.word, size: compact ? wordSize * 0.72 : wordSize)
                 .fixedSize(horizontal: false, vertical: true)
             PhoneticLine(word: word, style: style)
             Text(word.definition).font(compact ? .title3 : .title2)
@@ -136,6 +132,24 @@ struct WordCard: View {
             }
             .buttonStyle(.plain)
         }
+    }
+}
+
+/// Shrinks a long word to fit instead of splitting it across lines.
+struct WordTitle: View {
+    let word: String
+    let size: CGFloat
+    var maxLines = 1
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let parts = word.split(separator: " ")
+        let stacked = typeSize.isAccessibilitySize
+        Text(stacked ? parts.joined(separator: "\n") : word)
+            .font(SublexTheme.word(size))
+            .minimumScaleFactor(0.3)
+            .lineLimit(stacked ? parts.count : min(parts.count, maxLines))
+            .accessibilityLabel(word)
     }
 }
 

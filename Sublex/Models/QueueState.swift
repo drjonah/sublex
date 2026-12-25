@@ -23,7 +23,9 @@ struct QueueState: Codable, Equatable {
     var perfectReviewCount: Int?
 
     var isCurrentLearned: Bool {
-        // A word can recur in a later rotation. Only credit the assigned day.
-        currentID != nil && currentDropDay != nil && lastLearnedDropDay == currentDropDay
+        // A word can recur in a later rotation, so the assigned day needs credit. An
+        // update or a new pin can also replace a word after its day was credited.
+        guard let currentID, currentDropDay != nil else { return false }
+        return lastLearnedDropDay == currentDropDay && learned[currentID] != nil
     }
 }

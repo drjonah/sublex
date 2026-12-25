@@ -4,7 +4,6 @@ struct ReviewView: View {
     let model: AppModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .largeTitle) private var wordSize = 52.0
     @State private var session: ReviewSession
     @State private var records: [String: ReviewRecord]
@@ -71,10 +70,7 @@ struct ReviewView: View {
     private func card(_ word: Word, height: CGFloat) -> some View {
         ScrollView {
             VStack(spacing: 18) {
-                Text(word.word)
-                    .font(SublexTheme.word(wordSize))
-                    .minimumScaleFactor(0.5)
-                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                WordTitle(word: word.word, size: wordSize, maxLines: 2)
                 PhoneticLine(word: word, style: model.pronunciationStyle)
                 if session.revealed {
                     Divider().frame(maxWidth: 48).padding(.vertical, 4)

@@ -85,6 +85,7 @@ final class SharedDailyWordTests: XCTestCase {
         var state = engine.seeded(words: catalog(), now: date(20))
         engine.learn(&state, now: date(20))
         state.learnedDays = ["2026-12-20", "2026-12-21", "2026-12-22", "2026-12-24"]
+        for day in [21, 22, 24] { state.learned[engine.sharedWordID(on: date(day))!] = date(day) }
 
         engine.rollover(&state, now: date(24))
 
@@ -96,6 +97,35 @@ final class SharedDailyWordTests: XCTestCase {
         let afterDrop = state
         engine.rollover(&state, now: date(24, hour: 12))
         XCTAssertEqual(state, afterDrop)
+    }
+
+    @MainActor
+    func testReplacedWordIsNotLearnedAfterUpgrade() throws {
+        // 1.0 chose words from a personal queue. The shared word replaces today's on upgrade.
+        let shared = try XCTUnwrap(makeEngine().sharedWordID(on: date(20)))
+        let old = try XCTUnwrap(catalog().map(\.id).first { $0 != shared })
+        let day = calendar.startOfDay(for: date(20))
+        let store = ProgressStore.temporary()
+        store.save(QueueState(learned: [old: date(20)], currentID: old, currentDropDay: day, bestStreak: 4,
+                              streak: 3, lastLearnedDropDay: day))
+        var now = date(20)
+        let model = AppModel(words: catalog(), store: store, engine: makeEngine(), clock: { now })
+        XCTAssertEqual(model.today?.id, shared)
+        XCTAssertFalse(model.isLearned)
+        XCTAssertEqual(model.streak, 3)
+
+        // An ignored replacement is a missed word, but the day keeps its credit.
+        now = date(21)
+        let ignored = AppModel(words: catalog(), store: store, engine: makeEngine(), clock: { now })
+        XCTAssertEqual(ignored.streak, 3)
+        XCTAssertEqual(ignored.state.missed, [shared: date(20, hour: 7)])
+
+        // Learning it logs the word without counting the day twice.
+        now = date(20)
+        model.learn()
+        XCTAssertTrue(model.isLearned)
+        XCTAssertNotNil(model.state.learned[shared])
+        XCTAssertEqual(model.streak, 3)
     }
 
     func testRecurringWordNeedsNewDailyCredit() {
