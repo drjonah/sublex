@@ -12,10 +12,10 @@ struct LiveActivityRequest: Equatable {
     var upcomingWord: Word?
     var followingDrop: Date
 
-    /// What to show now, or `nil` to end today's activity.
+    /// What to show now, or `nil` to end today's activity. A pinned word stays after it is learned.
     func content(activitiesEnabled: Bool, calendar: Calendar = .current) -> SublexWordAttributes.ContentState? {
-        guard preferenceEnabled, activitiesEnabled, let word, !isLearned else { return nil }
-        return .make(word: word, isLearned: false, date: date, calendar: calendar)
+        guard preferenceEnabled, activitiesEnabled, let word else { return nil }
+        return .make(word: word, isLearned: isLearned, date: date, calendar: calendar)
     }
 }
 
@@ -32,6 +32,7 @@ final class LiveActivityManager: LiveActivitySyncing {
     private typealias WordActivity = Activity<SublexWordAttributes>
     private var pending: Task<Void, Never>?
     private let lastStartedKey = "liveActivity.lastStartedDay"
+    private let scheduledKey = "liveActivity.scheduledDay"
     private var shownDays: [String: String] = [:]
     private var watchedIDs = Set<String>()
     private var shownDaysChanged: (@MainActor (Set<String>) -> Void)?
@@ -80,22 +81,21 @@ final class LiveActivityManager: LiveActivitySyncing {
     private func reconcile(_ request: LiveActivityRequest, pin: Bool) async -> Date? {
         if let state = request.content(activitiesEnabled: areActivitiesEnabled) {
             await present(state, request: request, pin: pin)
-            return nil
+            // An unlearned word keeps its place until the app opens after the next drop.
+            guard request.isLearned, !Task.isCancelled else { return nil }
         }
         if #available(iOS 26.0, *), request.preferenceEnabled, areActivitiesEnabled,
            let upcoming = request.upcomingWord, request.nextDrop > Date() {
             return await schedule(upcoming, request: request)
         }
-        await endOthers(keeping: nil)
+        await endActivities { !self.isToday($0, request) }
         return nil
     }
 
     private func present(_ state: SublexWordAttributes.ContentState, request: LiveActivityRequest, pin: Bool) async {
         let day = Calendar.current.civilDateString(for: request.date)
-        let current = WordActivity.activities.first {
-            $0.attributes.dayID == day && ($0.activityState == .active || $0.activityState == .stale)
-        }
-        await endOthers(keeping: current)
+        let current = WordActivity.activities.first { isToday($0, request) }
+        await endActivities { $0.id != current?.id && !(request.isLearned && self.isPending($0)) }
         guard !Task.isCancelled else { return }
         let content = ActivityContent(state: state, staleDate: request.nextDrop)
         if let current {
@@ -106,12 +106,13 @@ final class LiveActivityManager: LiveActivitySyncing {
             return
         }
         // Respect a dismissal or the system's time limit until the user pins again.
-        guard pin || UserDefaults.standard.string(forKey: lastStartedKey) != day,
+        let started = [lastStartedKey, scheduledKey].contains { UserDefaults.standard.string(forKey: $0) == day }
+        guard pin || !started,
               UIApplication.shared.applicationState == .active, Date() < request.nextDrop else { return }
         let attributes = SublexWordAttributes(dayID: day)
-        if let started = try? WordActivity.request(attributes: attributes, content: content) {
+        if let activity = try? WordActivity.request(attributes: attributes, content: content) {
             UserDefaults.standard.set(day, forKey: lastStartedKey)
-            watch(started)
+            watch(activity)
         }
     }
 
@@ -122,11 +123,11 @@ final class LiveActivityManager: LiveActivitySyncing {
         let existing = WordActivity.activities.first {
             $0.activityState == .pending && $0.attributes.scheduledStart == start && $0.content.state == state
         }
-        await endOthers(keeping: existing)
+        await endActivities { $0.id != existing?.id && !self.isToday($0, request) }
         let authorization = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
         guard !Task.isCancelled else { return nil }
         guard authorization == .authorized else {
-            await endOthers(keeping: nil)
+            await endActivities { !self.isToday($0, request) }
             return nil
         }
         if existing != nil { return start }
@@ -138,7 +139,7 @@ final class LiveActivityManager: LiveActivitySyncing {
         do {
             _ = try WordActivity.request(attributes: attributes, content: content, pushType: nil,
                                          style: .standard, alertConfiguration: alert, start: start)
-            UserDefaults.standard.set(day, forKey: lastStartedKey)
+            UserDefaults.standard.set(day, forKey: scheduledKey)
             return start
         } catch {
             // Leave the regular local notification in place if scheduling fails.
@@ -146,12 +147,23 @@ final class LiveActivityManager: LiveActivitySyncing {
         }
     }
 
-    private func endOthers(keeping activity: WordActivity?) async {
-        for other in WordActivity.activities where other.id != activity?.id {
+    /// Whether an activity is showing the requested word's day, if that word should be shown at all.
+    private func isToday(_ activity: WordActivity, _ request: LiveActivityRequest) -> Bool {
+        request.content(activitiesEnabled: areActivitiesEnabled) != nil &&
+            activity.attributes.dayID == Calendar.current.civilDateString(for: request.date) &&
+            (activity.activityState == .active || activity.activityState == .stale)
+    }
+
+    private func isPending(_ activity: WordActivity) -> Bool {
+        if #available(iOS 26.0, *) { return activity.activityState == .pending }
+        return false
+    }
+
+    private func endActivities(where shouldEnd: (WordActivity) -> Bool) async {
+        for other in WordActivity.activities.filter(shouldEnd) {
             guard !Task.isCancelled else { return }
-            if #available(iOS 26.0, *), other.activityState == .pending,
-               UserDefaults.standard.string(forKey: lastStartedKey) == other.attributes.dayID {
-                UserDefaults.standard.removeObject(forKey: lastStartedKey)
+            if isPending(other), UserDefaults.standard.string(forKey: scheduledKey) == other.attributes.dayID {
+                UserDefaults.standard.removeObject(forKey: scheduledKey)
             }
             await other.end(nil, dismissalPolicy: .immediate)
             record(.ended, of: other)
