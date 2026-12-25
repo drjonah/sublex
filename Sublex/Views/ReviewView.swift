@@ -129,6 +129,7 @@ private struct SwipeCard<Content: View>: View {
     /// `drag` can reset before the gesture's end handler runs, so keep the last value here.
     @State private var last = LastDrag()
     @State private var exitOffset: CGSize?
+    @State private var exitDuration: TimeInterval = 0
     @State private var scrolls = false
     @State private var held = false
 
@@ -139,6 +140,9 @@ private struct SwipeCard<Content: View>: View {
         let answer = drag?.answer(width: size.width)
         let lifted = drag != nil && exitOffset == nil && (held || drag?.phase == .moving)
         let resting = drag == nil && exitOffset == nil
+        // The drag can reset just before the exit starts, so this must carry the exit's own animation.
+        let settling: Animation? = exitOffset != nil ? .easeOut(duration: exitDuration) :
+            resting ? .spring(duration: 0.3, bounce: 0.14) : nil
 
         ZStack {
             if x != 0 {
@@ -158,7 +162,7 @@ private struct SwipeCard<Content: View>: View {
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: lifted)
                 .rotationEffect(.degrees(reduceMotion ? 0 : Double(x / max(size.width, 1)) * 7))
                 .offset(offset)
-                .animation(resting && !reduceMotion ? .spring(duration: 0.3, bounce: 0.14) : nil, value: resting)
+                .animation(reduceMotion ? nil : settling, value: resting)
                 .simultaneousGesture(swipe)
                 .allowsHitTesting(exitOffset == nil)
                 .accessibilityHidden(exitOffset != nil)
@@ -195,6 +199,7 @@ private struct SwipeCard<Content: View>: View {
                 } action: { scrolls = $0 }
         }
         .scrollBounceBehavior(.basedOnSize)
+        .modifier(HiddenScrollEdges())
         .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 30))
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: revealed)
     }
@@ -228,9 +233,21 @@ private struct SwipeCard<Content: View>: View {
         let speed = max(1200, hypot(velocity.width, velocity.height))
         let duration = min(0.2, max(0.1, distance / speed))
         withAnimation(reduceMotion ? nil : .easeOut(duration: duration), completionCriteria: .removed) {
+            exitDuration = duration
             exitOffset = target
         } completion: {
             grade(answer)
+        }
+    }
+}
+
+/// Stops iOS 26 from blurring a card that is dragged under the navigation bar.
+private struct HiddenScrollEdges: ViewModifier {
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content.scrollEdgeEffectHidden(true, for: .all)
+        } else {
+            content
         }
     }
 }
