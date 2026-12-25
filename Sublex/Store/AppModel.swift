@@ -23,6 +23,7 @@ final class AppModel {
     private let notifications: NotificationManager?
     private var scheduledActivityDrop: Date?
     private let liveActivities: LiveActivitySyncing?
+    private var shownActivityDays = Set<String>()
     private let gameCenter: GameCenterReporting?
     private(set) var loadFailed = false
     private(set) var isGameCenterAuthenticated = false
@@ -92,6 +93,7 @@ final class AppModel {
             // Never replace an unreadable file with an empty history.
             loadFailed = true
         }
+        liveActivities?.observeShownDays { [weak self] in self?.shownActivityDays = $0 }
     }
 
     /// Keeps tests and screenshots away from the user's preferences.
@@ -256,8 +258,22 @@ final class AppModel {
         liveActivities?.areActivitiesEnabled ?? false
     }
 
-    func pinTodayToDynamicIsland() {
-        syncLiveActivity(pin: true)
+    /// Whether today's word is on the Lock Screen. A learned word has left it,
+    /// so the pin then tells whether future words will appear.
+    var isPinned: Bool {
+        guard settings.showsDynamicIsland, areLiveActivitiesEnabled, let day = state.currentDropDay else { return false }
+        return isLearned || shownActivityDays.contains(engine.calendar.civilDateString(for: day))
+    }
+
+    func togglePin() {
+        if isPinned {
+            updateSettings { $0.showsDynamicIsland = false }
+        } else if settings.showsDynamicIsland {
+            // Swiped away or timed out. Only an explicit pin brings the word back today.
+            syncLiveActivity(pin: true)
+        } else {
+            updateSettings { $0.showsDynamicIsland = true }
+        }
     }
 
     #if DEBUG
@@ -294,9 +310,6 @@ final class AppModel {
         }
         if old.dynamicIslandEnabled != next.dynamicIslandEnabled {
             syncLiveActivity(pin: next.showsDynamicIsland)
-        }
-        if next.usesGameCenter && !old.usesGameCenter {
-            authenticateGameCenter()
         }
     }
 
@@ -474,7 +487,7 @@ extension AppModel {
 
 extension AppModel {
     func authenticateGameCenter() {
-        guard settings.usesGameCenter, let gameCenter else { return }
+        guard let gameCenter else { return }
         gameCenter.authenticate { [weak self] in
             guard let self else { return }
             self.isGameCenterAuthenticated = gameCenter.isAuthenticated
@@ -484,8 +497,13 @@ extension AppModel {
         }
     }
 
+    /// Shows Apple's sign-in screen. `false` when iOS has not offered one.
+    func signInToGameCenter() -> Bool {
+        gameCenter?.presentSignIn() ?? false
+    }
+
     func reportAchievements() {
-        guard settings.usesGameCenter, let gameCenter, gameCenter.isAuthenticated else { return }
+        guard let gameCenter, gameCenter.isAuthenticated else { return }
         isGameCenterAuthenticated = true
         gameCenter.report(
             AchievementEvaluator.allProgress(

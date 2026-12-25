@@ -6,6 +6,8 @@ The daily word takes priority. The app uses two native tabs, monochrome controls
 
 Show the word, phonetic spelling, part of speech or culture label, definition, example and links. Support native sharing and saving to multiple lists. The daily time defaults to 7 AM. Mark as learned logs the word, updates the streak and stops its reminders. Today keeps the same word until the next daily drop.
 
+The pin beside the bookmark shows whether the word is on the Lock Screen and, where available, the Dynamic Island. Tap a filled pin to remove the word and stop later ones appearing. Tap an outline pin to show the word and let new ones appear. Removing the word from the Lock Screen returns the pin to an outline for that day. After Mark as learned the word leaves the Lock Screen and the pin shows the choice for later words. Pinning is on by default. When iOS blocks Live Activities, the pin links to iOS Settings. The system ends a pinned word after eight hours.
+
 The flame opens the current and best streaks. A full missed day resets the current streak at the next scheduled drop. Missed words remain available for later rotation.
 
 Today, Archive details, flashcards and share text use the same US English pronunciation preference. Simple spelling is the default. Capitals mark primary stress and hyphens separate syllables. Settings also offers IPA. Older feed entries without simple spelling fall back to IPA.
@@ -14,12 +16,14 @@ Today, Archive details, flashcards and share text use the same US English pronun
 
 Search list names or search words and definitions within a list. Lists support sorting, renaming and deletion. Sharing is available on individual words. Show recent history first, with a discreet Missed label for unlearned entries. Learning a previously missed word replaces the missed entry. Search by word, definition, part of speech or date. Filter by category, part of speech, date range or missed status.
 
-The stacked-card action appears after learning a word. Each session selects up to five learned words. Tap to reveal the definition. From either side of the card, drag at least halfway across its width and release left for Again or right for Got it. Pull back before releasing to cancel, or cross to the other side to change the rating. Vertical scrolling leaves the card in place. VoiceOver offers both ratings as actions. Each word marked Again gets one retry at the end of the session. Repeated misses carry forward to future sessions.
+The stacked-card action appears after learning a word. Each session selects up to five learned words. Tap to reveal the definition. From either side of the card, drag at least halfway across its width and release left for Again or right for Got it. The card follows the finger in every direction, straight away or after a tap and hold, and leaves along the angle of the throw. Only a drag that is more sideways than vertical rates it. Any other release returns it to the center. Pull back before releasing to cancel, or cross to the other side to change the rating. Holding or dragging never reveals the definition. When the text is too tall to fit, a quick vertical drag scrolls and tap and hold picks the card up. Reduce Motion removes the tilt and scaling. VoiceOver offers both ratings as actions. Each word marked Again gets one retry at the end of the session. Repeated misses carry forward to future sessions.
 
 ## Settings and widgets
 
-Use native controls for daily time, reminders, theme and widget definition visibility. Ask for permission when enabling notifications. Show frequency and quiet hours only while enabled. The default quiet period runs from 10 PM to 7 AM. A notification or widget opens Today.
+Use four sections of native controls: Daily word, Appearance, Progress and About. Daily word holds the daily time and reminders. Ask for permission when enabling notifications. Show frequency and quiet hours only while enabled. The default quiet period runs from 10 PM to 7 AM. A notification or widget opens Today.
 
-Game Center is on by default. Settings can turn it off to hide achievement banners. When the player is signed in, Achievements opens Apple’s Game Center list. Progress covers 7-, 30- and 100-day streaks, 10, 50, 100 and 365 learned words, and one perfect five-card flashcard session.
+Achievements opens Apple’s Game Center list when the player is signed in. Otherwise it opens Apple’s sign-in screen, or explains how to sign in when iOS offers none. Sublex never asks for sign-in on its own. Achievements cover 7-, 30- and 100-day streaks, 10, 50, 100 and 365 learned words, and one perfect five-card flashcard session.
+
+iCloud Sync shows its status. Syncing is automatic when the app opens and after a word or list changes. When it is unavailable, a note says to check the iCloud sign-in.
 
 Home Screen widgets support small and medium sizes. Lock Screen widgets support rectangular and inline sizes. Inline always shows the word alone.

@@ -23,6 +23,8 @@ struct LiveActivityRequest: Equatable {
 protocol LiveActivitySyncing: AnyObject {
     var areActivitiesEnabled: Bool { get }
     func sync(_ request: LiveActivityRequest, pin: Bool, onScheduled: @escaping @MainActor (Date?) -> Void)
+    /// Reports the civil days now on the Lock Screen, at once if there are any and again on every change.
+    func observeShownDays(_ onChange: @escaping @MainActor (Set<String>) -> Void)
 }
 
 @MainActor
@@ -30,6 +32,9 @@ final class LiveActivityManager: LiveActivitySyncing {
     private typealias WordActivity = Activity<SublexWordAttributes>
     private var pending: Task<Void, Never>?
     private let lastStartedKey = "liveActivity.lastStartedDay"
+    private var shownDays: [String: String] = [:]
+    private var watchedIDs = Set<String>()
+    private var shownDaysChanged: (@MainActor (Set<String>) -> Void)?
 
     var areActivitiesEnabled: Bool {
         ActivityAuthorizationInfo().areActivitiesEnabled
@@ -45,6 +50,31 @@ final class LiveActivityManager: LiveActivitySyncing {
             let scheduled = await reconcile(request, pin: pin)
             if !Task.isCancelled { onScheduled(scheduled) }
         }
+    }
+
+    func observeShownDays(_ onChange: @escaping @MainActor (Set<String>) -> Void) {
+        shownDaysChanged = onChange
+        for activity in WordActivity.activities { watch(activity) }
+        // Scheduled activities can start while the app is suspended.
+        Task { [weak self] in
+            for await activity in WordActivity.activityUpdates { self?.watch(activity) }
+        }
+    }
+
+    /// Follows one activity until it ends, including when the user swipes it away.
+    private func watch(_ activity: WordActivity) {
+        guard watchedIDs.insert(activity.id).inserted else { return }
+        record(activity.activityState, of: activity)
+        Task { [weak self] in
+            for await state in activity.activityStateUpdates { self?.record(state, of: activity) }
+        }
+    }
+
+    private func record(_ state: ActivityState, of activity: WordActivity) {
+        let day = state == .active || state == .stale ? activity.attributes.dayID : nil
+        guard shownDays[activity.id] != day else { return }
+        shownDays[activity.id] = day
+        shownDaysChanged?(Set(shownDays.values))
     }
 
     private func reconcile(_ request: LiveActivityRequest, pin: Bool) async -> Date? {
@@ -79,8 +109,9 @@ final class LiveActivityManager: LiveActivitySyncing {
         guard pin || UserDefaults.standard.string(forKey: lastStartedKey) != day,
               UIApplication.shared.applicationState == .active, Date() < request.nextDrop else { return }
         let attributes = SublexWordAttributes(dayID: day)
-        if (try? WordActivity.request(attributes: attributes, content: content)) != nil {
+        if let started = try? WordActivity.request(attributes: attributes, content: content) {
             UserDefaults.standard.set(day, forKey: lastStartedKey)
+            watch(started)
         }
     }
 
@@ -123,6 +154,7 @@ final class LiveActivityManager: LiveActivitySyncing {
                 UserDefaults.standard.removeObject(forKey: lastStartedKey)
             }
             await other.end(nil, dismissalPolicy: .immediate)
+            record(.ended, of: other)
         }
     }
 }

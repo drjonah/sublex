@@ -137,23 +137,55 @@ enum FlashcardAnswer {
     }
 }
 
-/// Lock the gesture to its first deliberate direction. Vertical scrolling
-/// stays independent, and a horizontal drag can cross center repeatedly.
-struct FlashcardDrag {
-    private var horizontal: Bool?
-    private var verticalDistance: CGFloat = 0
-    private(set) var offset: CGFloat = 0
+/// One touch on a flashcard. The card follows the finger in every direction.
+/// When its text is too tall to fit, a quick vertical drag scrolls instead,
+/// and holding still first picks the card up.
+struct FlashcardDrag: Equatable {
+    enum Phase { case waiting, moving, scrolling }
 
-    mutating func update(_ translation: CGSize) {
-        let x = translation.width, y = translation.height
-        if horizontal == nil, max(abs(x), abs(y)) >= 8 {
-            horizontal = abs(x) > abs(y)
+    static let holdDuration: TimeInterval = 0.35
+    private static let deliberateDistance: CGFloat = 8
+
+    private(set) var phase: Phase
+    private(set) var offset: CGSize = .zero
+    private let startedAt: Date
+    private var duration: TimeInterval = 0
+    private var traveled = false
+
+    init(startedAt: Date, scrolls: Bool) {
+        self.startedAt = startedAt
+        phase = scrolls ? .waiting : .moving
+    }
+
+    /// A quick touch that never left its starting point.
+    var isTap: Bool { !traveled && duration < Self.holdDuration }
+
+    mutating func update(_ translation: CGSize, at time: Date) {
+        let x = abs(translation.width), y = abs(translation.height)
+        let deliberate = max(x, y) >= Self.deliberateDistance
+        duration = time.timeIntervalSince(startedAt)
+        traveled = traveled || deliberate
+        if phase == .waiting {
+            if duration >= Self.holdDuration {
+                phase = .moving
+            } else if deliberate {
+                phase = x > y ? .moving : .scrolling
+            }
         }
-        offset = horizontal == true ? x : 0
-        verticalDistance = y
+        offset = phase == .moving ? translation : .zero
     }
 
     func answer(width: CGFloat) -> FlashcardAnswer? {
-        FlashcardAnswer.swipe(x: offset, y: verticalDistance, width: width)
+        FlashcardAnswer.swipe(x: offset.width, y: offset.height, width: width)
+    }
+
+    /// Where a rated card leaves the screen, continuing along the angle of the throw.
+    func exit(_ answer: FlashcardAnswer, width: CGFloat, velocity: CGSize) -> CGSize {
+        let direction: CGFloat = answer == .gotIt ? 1 : -1
+        let x = direction * (width + 80)
+        // A slow or reversed release has no useful angle, so follow the drag itself.
+        let path = direction * velocity.width >= 100 ? velocity : offset
+        let slope = path.width == 0 ? 0 : min(1, max(-1, path.height / path.width))
+        return CGSize(width: x, height: offset.height + slope * (x - offset.width))
     }
 }

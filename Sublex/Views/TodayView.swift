@@ -4,6 +4,8 @@ struct TodayView: View {
     let model: AppModel
     @State private var showStreak = false
     @State private var showBookmark = false
+    @State private var showPinHelp = false
+    @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -35,27 +37,54 @@ struct TodayView: View {
         .sheet(isPresented: $showBookmark) {
             if let word = model.today { BookmarkSheet(model: model, wordID: word.id) }
         }
+        .alert("Live Activities are off", isPresented: $showPinHelp) {
+            Button("Open Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Allow Live Activities for Sublex in iOS Settings to pin words to the Lock Screen and Dynamic Island.")
+        }
     }
 
     private var header: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) {
+                dateLabel
+                Spacer()
+                actions
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                dateLabel
+                actions
+            }
+        }
+        .foregroundStyle(.secondary)
+        .buttonStyle(.plain)
+    }
+
+    private var dateLabel: some View {
+        Text(model.date.formatted(.dateTime.month(.abbreviated).day()).uppercased())
+            .font(.footnote.weight(.medium)).tracking(0.8)
+    }
+
+    private var actions: some View {
         HStack(spacing: 4) {
-            Text(model.date.formatted(.dateTime.month(.abbreviated).day()).uppercased())
-                .font(.footnote.weight(.medium)).tracking(0.8)
-            Spacer()
             if let word = model.today {
                 ShareLink(item: word.shareText(model.pronunciationStyle)) {
-                    Image(systemName: "square.and.arrow.up").frame(width: 44, height: 44)
+                    icon("square.and.arrow.up")
                 }
                 .accessibilityLabel("Share word")
                 Button { showBookmark = true } label: {
-                    Image(systemName: model.isSaved(word.id) ? "bookmark.fill" : "bookmark")
-                        .frame(width: 44, height: 44)
+                    icon(model.isSaved(word.id) ? "bookmark.fill" : "bookmark")
                 }
                 .accessibilityLabel("Save to list")
+                pinButton
             }
             Button { showStreak = true } label: {
                 Label("\(model.streak)", systemImage: "flame")
                     .frame(minWidth: 44, minHeight: 44)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
             }
             .accessibilityLabel("Learning streak, \(model.streak) days")
             .accessibilityHint("Show best streak")
@@ -72,8 +101,25 @@ struct TodayView: View {
                 .presentationCompactAdaptation(.popover)
             }
         }
-        .foregroundStyle(.secondary)
-        .buttonStyle(.plain)
+    }
+
+    private var pinButton: some View {
+        Button {
+            if model.areLiveActivitiesEnabled { model.togglePin() } else { showPinHelp = true }
+        } label: {
+            icon(model.isPinned ? "pin.fill" : "pin")
+        }
+        .accessibilityLabel(model.isLearned ? "Pin future words" : "Pin word")
+        .accessibilityValue(model.isPinned ? "On" : "Off")
+        .accessibilityAddTraits(.isToggle)
+        .accessibilityHint("Shows the word on the Lock Screen and, where available, the Dynamic Island")
+    }
+
+    /// Capped so every action stays on one row at the largest text sizes.
+    private func icon(_ name: String) -> some View {
+        Image(systemName: name)
+            .frame(width: 44, height: 44)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
     @ViewBuilder private var learnButton: some View {

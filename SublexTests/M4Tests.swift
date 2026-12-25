@@ -385,27 +385,86 @@ final class RefinementTests: XCTestCase {
 }
 
 extension RefinementTests {
-    func testDraggingBackCancelsOrReversesTheRating() {
-        var drag = FlashcardDrag()
-        drag.update(CGSize(width: 2, height: 4))
-        XCTAssertEqual(drag.offset, 0)
-        drag.update(CGSize(width: 175, height: 5))
-        XCTAssertEqual(drag.answer(width: 350), .gotIt)
-        drag.update(CGSize(width: 120, height: 125))
-        XCTAssertEqual(drag.offset, 120)
-        XCTAssertNil(drag.answer(width: 350))
-        drag.update(CGSize(width: -180, height: 12))
-        XCTAssertEqual(drag.answer(width: 350), .again)
-        drag.update(.zero)
-        XCTAssertNil(drag.answer(width: 350))
+    private func makeDrag(scrolls: Bool = false) -> FlashcardDrag {
+        FlashcardDrag(startedAt: .distantPast, scrolls: scrolls)
     }
 
-    func testVerticalScrollDoesNotBecomeASwipe() {
-        var drag = FlashcardDrag()
-        drag.update(CGSize(width: 1, height: 10))
-        drag.update(CGSize(width: 185, height: 90))
-        XCTAssertEqual(drag.offset, 0)
+    private func after(_ seconds: TimeInterval) -> Date {
+        Date.distantPast.addingTimeInterval(seconds)
+    }
+
+    func testCardFollowsTheFingerInEveryDirection() {
+        var drag = makeDrag()
+        for point in [CGSize(width: 1, height: 2), CGSize(width: 0, height: -300),
+                      CGSize(width: -90, height: 140), CGSize(width: 60, height: 60)] {
+            drag.update(point, at: after(0.1))
+            XCTAssertEqual(drag.offset, point)
+            XCTAssertNil(drag.answer(width: 350))
+        }
+    }
+
+    func testDraggingBackCancelsOrReversesTheRating() {
+        var drag = makeDrag()
+        drag.update(CGSize(width: 0, height: 40), at: after(0.1))
+        drag.update(CGSize(width: 175, height: 5), at: after(0.2))
+        XCTAssertEqual(drag.answer(width: 350), .gotIt)
+        drag.update(CGSize(width: 180, height: 185), at: after(0.3))
         XCTAssertNil(drag.answer(width: 350))
+        drag.update(CGSize(width: -180, height: 12), at: after(0.4))
+        XCTAssertEqual(drag.answer(width: 350), .again)
+        drag.update(.zero, at: after(0.5))
+        XCTAssertNil(drag.answer(width: 350))
+        XCTAssertFalse(drag.isTap)
+    }
+
+    func testOnlyAQuickStillTouchIsATap() {
+        var tap = makeDrag()
+        tap.update(CGSize(width: 2, height: 3), at: after(0.1))
+        XCTAssertTrue(tap.isTap)
+        tap.update(CGSize(width: 2, height: 3), at: after(FlashcardDrag.holdDuration + 0.05))
+        XCTAssertFalse(tap.isTap)
+
+        var moved = makeDrag()
+        moved.update(CGSize(width: 0, height: 20), at: after(0.1))
+        moved.update(.zero, at: after(0.2))
+        XCTAssertFalse(moved.isTap)
+    }
+
+    func testLongCardScrollsOnAQuickVerticalDrag() {
+        var drag = makeDrag(scrolls: true)
+        drag.update(CGSize(width: 1, height: 10), at: after(0.05))
+        XCTAssertEqual(drag.phase, .scrolling)
+        drag.update(CGSize(width: 185, height: 90), at: after(1))
+        XCTAssertEqual(drag.offset, .zero)
+        XCTAssertNil(drag.answer(width: 350))
+        XCTAssertFalse(drag.isTap)
+    }
+
+    func testLongCardMovesAfterAHoldOrASidewaysStart() {
+        var held = makeDrag(scrolls: true)
+        held.update(.zero, at: after(0))
+        XCTAssertEqual(held.phase, .waiting)
+        held.update(CGSize(width: 2, height: 60), at: after(FlashcardDrag.holdDuration + 0.05))
+        XCTAssertEqual(held.offset, CGSize(width: 2, height: 60))
+
+        var sideways = makeDrag(scrolls: true)
+        sideways.update(CGSize(width: 12, height: 3), at: after(0.05))
+        sideways.update(CGSize(width: 180, height: 90), at: after(0.2))
+        XCTAssertEqual(sideways.offset, CGSize(width: 180, height: 90))
+        XCTAssertEqual(sideways.answer(width: 350), .gotIt)
+    }
+
+    func testRatedCardLeavesAlongTheThrow() {
+        var drag = makeDrag()
+        drag.update(CGSize(width: 200, height: 50), at: after(0.2))
+        let thrown = drag.exit(.gotIt, width: 320, velocity: CGSize(width: 1000, height: -500))
+        XCTAssertEqual(thrown, CGSize(width: 400, height: -50))
+        let released = drag.exit(.gotIt, width: 320, velocity: .zero)
+        XCTAssertEqual(released, CGSize(width: 400, height: 100))
+
+        drag.update(CGSize(width: -200, height: 50), at: after(0.3))
+        let left = drag.exit(.again, width: 320, velocity: CGSize(width: -1000, height: -9000))
+        XCTAssertEqual(left, CGSize(width: -400, height: -150))
     }
 
     func testRatingRequiresHalfTheCardWidthInEitherDirection() {
