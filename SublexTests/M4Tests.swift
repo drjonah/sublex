@@ -348,12 +348,15 @@ final class RefinementTests: XCTestCase {
         let extra = catalog.last!
         try JSONEncoder().encode([extra]).write(to: cache)
         let store = ProgressStore(fileURL: url)
-        let now = Date()
+        let now = date(12, 24, 9)
         store.save(QueueState(learned: [extra.id: now, "missing": now], currentID: extra.id))
-        let model = AppModel(words: Array(catalog.dropLast()), store: store, sync: sync)
-        XCTAssertEqual(model.today, extra)
+        let model = AppModel(words: Array(catalog.dropLast()), store: store,
+                             engine: QueueEngine(calendar: calendar), sync: sync, clock: { now })
+        // A legacy assignment cannot override the shared date. Its cached content still belongs in Archive.
+        XCTAssertEqual(model.today?.id, "ubiquitous")
+        XCTAssertEqual(model.words[extra.id], extra)
         XCTAssertEqual(model.makeReviewSession().queue, [extra.id])
-        XCTAssertEqual(model.history().count, 1)
+        XCTAssertEqual(model.history().map(\.word), [extra])
     }
 
     func testReviewRetriesOnlyOncePerWord() {

@@ -179,10 +179,14 @@ final class CloudStateMergerTests: XCTestCase {
 
 @MainActor
 final class CloudSyncEngineTests: XCTestCase {
-    func date(_ day: Int) -> Date {
+    private var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
-        return calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: 9))!
+        return calendar
+    }
+
+    func date(_ day: Int, hour: Int = 9, minute: Int = 0) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
     }
 
     func testNoAccountLeavesLocalStateUnchanged() async {
@@ -283,6 +287,93 @@ final class CloudSyncEngineTests: XCTestCase {
         XCTAssertEqual(model.streak, 1)
     }
 
+    func testSharedCreditAtLaterLocalDrop() async {
+        var now = date(24, hour: 6, minute: 59)
+        let drop = date(24, hour: 7)
+        let remote = CloudUserState(learned: ["ubiquitous": date(24, hour: 6)], learnedDays: ["2026-12-24"])
+        let client = MemoryCloudDatabaseClient(remote: remote)
+        let widget = WidgetSnapshotStore(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let activity = RecordingLiveActivitySync()
+        let store = ProgressStore(fileURL: URL.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let model = AppModel(words: WordFeed.bundled(in: Bundle(for: AppModel.self)), store: store,
+                             engine: QueueEngine(calendar: calendar), widgetStore: widget, liveActivities: activity,
+                             cloudSync: CloudSyncEngine(client: client), clock: { now })
+        model.updateSettings { $0.remindersEnabled = true }
+        XCTAssertEqual(activity.lastSync?.upcomingWord?.id, "ubiquitous")
+
+        await model.syncCloudNow()
+        XCTAssertFalse(model.isLearned)
+        XCTAssertEqual(model.streak, 0)
+        XCTAssertNil(activity.lastSync?.upcomingWord)
+        let timeline = widget.timeline()
+        XCTAssertEqual(timeline.first { $0.updatedAt == drop }?.isLearned, true)
+        let alerts = NudgeScheduler.reminders(for: timeline, settings: model.settings, now: now, calendar: calendar)
+        XCTAssertFalse(alerts.contains { $0.date == drop })
+        XCTAssertTrue(alerts.contains { $0.date == date(25, hour: 7) })
+
+        now = drop
+        model.refresh()
+        XCTAssertEqual(model.today?.id, "ubiquitous")
+        XCTAssertTrue(model.isLearned)
+        XCTAssertEqual(model.streak, 1)
+        XCTAssertEqual(widget.load()?.isLearned, true)
+        XCTAssertEqual(activity.lastSync?.isLearned, true)
+        XCTAssertEqual(activity.lastSync?.upcomingWord?.id, "equanimity")
+
+        await model.syncCloudNow()
+        XCTAssertTrue(model.isLearned)
+        XCTAssertEqual(model.streak, 1)
+    }
+
+    func testTimeZoneChangeKeepsTodaysCreditAfterSync() async {
+        var west = Calendar(identifier: .gregorian)
+        west.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+        var east = west
+        east.timeZone = TimeZone(identifier: "America/New_York")!
+        var now = west.date(from: DateComponents(year: 2026, month: 12, day: 20, hour: 9))!
+        let words = WordFeed.bundled(in: Bundle(for: AppModel.self))
+        let store = ProgressStore(fileURL: URL.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let cloud = CloudSyncEngine(client: MemoryCloudDatabaseClient())
+        let home = AppModel(words: words, store: store, engine: QueueEngine(calendar: west), cloudSync: cloud, clock: { now })
+        home.learn()
+        now = west.date(byAdding: .day, value: 1, to: now)!
+        home.refresh()
+        home.learn()
+        await home.syncCloudNow()
+        XCTAssertEqual(home.streak, 2)
+
+        // Land in New York on the same date.
+        now = east.date(from: DateComponents(year: 2026, month: 12, day: 21, hour: 21))!
+        let away = AppModel(words: words, store: store, engine: QueueEngine(calendar: east), cloudSync: cloud, clock: { now })
+        await away.syncCloudNow()
+        XCTAssertEqual(away.cloudSyncStatus, .on)
+        XCTAssertTrue(away.isLearned)
+        away.learn()
+        XCTAssertEqual(away.streak, 2)
+    }
+
+    func testConcurrentEditAndFailedSave() async {
+        let client = MemoryCloudDatabaseClient()
+        let store = ProgressStore(fileURL: URL.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let model = AppModel(words: WordFeed.bundled(in: Bundle(for: AppModel.self)), store: store,
+                             cloudSync: CloudSyncEngine(client: client))
+        client.onFetch = { _ = model.createList(named: "While syncing") }
+        model.learn()
+        await model.syncCloudNow()
+        XCTAssertEqual(model.lists.map(\.name), ["While syncing"])
+        XCTAssertEqual(client.remote?.lists.map(\.name), ["While syncing"])
+
+        client.saveError = URLError(.notConnectedToInternet)
+        _ = model.createList(named: "Offline")
+        await model.syncCloudNow()
+        XCTAssertEqual(model.cloudSyncStatus, .unavailable)
+        XCTAssertEqual(model.lists.count, 2)
+        client.saveError = nil
+        await model.syncCloudNow()
+        XCTAssertEqual(client.remote?.lists.count, 2)
+        XCTAssertTrue(model.isLearned)
+    }
+
     @MainActor
     func testAppModelWithoutEngineStaysLocal() async {
         let words = [
@@ -304,6 +395,8 @@ private final class MemoryCloudDatabaseClient: CloudDatabaseClient {
     var availability: CloudAccountAvailability
     var remote: CloudUserState?
     var fetchError: Error?
+    var saveError: Error?
+    var onFetch: (() -> Void)?
     var conflict: CloudUserState?
     private(set) var saved: [CloudUserState] = []
 
@@ -316,10 +409,13 @@ private final class MemoryCloudDatabaseClient: CloudDatabaseClient {
 
     func fetchState() async throws -> CloudUserState? {
         if let fetchError { throw fetchError }
+        onFetch?()
+        onFetch = nil
         return remote
     }
 
     func saveState(_ state: CloudUserState) async throws {
+        if let saveError { throw saveError }
         if let conflict {
             remote = conflict
             self.conflict = nil

@@ -248,7 +248,7 @@ final class LiveActivityLifecycleTests: XCTestCase {
 }
 
 @MainActor
-private final class RecordingLiveActivitySync: LiveActivitySyncing {
+final class RecordingLiveActivitySync: LiveActivitySyncing {
     var areActivitiesEnabled = true
     var lastSync: LiveActivityRequest?
     var endCount = 0
