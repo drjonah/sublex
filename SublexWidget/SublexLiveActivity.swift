@@ -43,7 +43,7 @@ struct SublexLiveActivity: Widget {
                     .font(.system(size: 14, design: .serif))
                     .foregroundStyle(.white)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.5)
+                    .minimumScaleFactor(0.4)
                     // A wider island hides the Wi-Fi and battery icons.
                     .frame(maxWidth: 52)
             } minimal: {
