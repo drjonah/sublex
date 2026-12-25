@@ -415,6 +415,7 @@ final class AppModel {
                                endHour: settings.quietEndHour, endMinute: settings.quietEndMinute)
         // A scheduled activity always alerts. Never bypass the user's reminder preferences.
         let canAlert = settings.remindersEnabled == true &&
+            state.learnedDays?.contains(engine.calendarDateString(for: nextDrop)) != true &&
             !NudgeScheduler.isInQuietHours(nextDrop, quietHours: quiet, calendar: engine.calendar) &&
             !engine.calendar.isDate(day, inSameDayAs: nextDrop)
         let upcoming = canAlert ? engine.sharedWordID(on: nextDrop).flatMap { words[$0] } : nil

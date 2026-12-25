@@ -8,7 +8,7 @@ QueueEngine uses the configured local drop time and Gregorian date. A feed date 
 
 A recurring word needs fresh daily credit while its original learning date stays in Archive. An unlearned word gets a dated missed entry until learned. HistoryBank indexes the union by ID, while flashcard selection only uses learned IDs that resolve in the catalog.
 
-The engine simulates every elapsed drop, so the word after a multi-day absence matches the widget forecast. The current streak resets after a missed day. Older progress files can omit the missed dates and best streak. On first load the app estimates the historical best using saved learning dates and the current daily time, preserving the recorded streak if it is longer.
+The engine simulates every elapsed drop, so the word after a multi-day absence matches the widget forecast. The current streak resets after a missed day. Credit synced from another device before the local drop applies when that date drops. After a time zone change the app keeps the assigned Gregorian date and recomputes the streak from credited dates. Older progress files can omit the missed dates and best streak. On first load the app estimates the historical best using saved learning dates and the current daily time, preserving the recorded streak if it is longer.
 
 ## Storage and updates
 
