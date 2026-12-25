@@ -35,7 +35,7 @@ Give each entry two readings for the same US pronunciation. Check the intended s
 - `phonetic` uses broad IPA between slashes, as in `/ləˈkɑ.nɪk/`. Separate syllables with a dot or a stress mark. Use `ˈ` before the primary stress and `ˌ` before secondary stress.
 - `respelling` uses plain letters, hyphens between syllables and spaces between words, as in `luh-KAH-nik`. Capitalize the stressed syllable. Use `uh` for the weak vowel in *about*, `ih` as in *sit*, `ee` as in *see* and `ah` as in *father*.
 
-The bundle takes precedence over cached additions. Ship a new app build to correct a bundled word and keep its ID unchanged so existing progress and lists still resolve.
+The bundle takes precedence over cached additions. Ship a new app build to correct a bundled word and keep its ID unchanged so existing progress and lists still resolve. To replace a word, edit the entry in place and keep its ID, even if the ID no longer matches the word. Removing an entry shifts every later day, and devices with a cached feed reject a feed that is missing an ID.
 
 When changing target configuration, keep `project.yml` and the checked-in Xcode project in sync. XcodeGen can regenerate the project with `xcodegen generate`.
 

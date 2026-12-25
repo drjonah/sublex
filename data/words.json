@@ -561,21 +561,21 @@
   },
   {
     "id": "shitposting",
-    "word": "shitposting",
-    "phonetic": "/ˈʃɪtˌpoʊst.ɪŋ/",
-    "respelling": "SHIT-post-ing",
+    "word": "copypasta",
+    "phonetic": "/ˌkɑ.piˈpɑ.stə/",
+    "respelling": "kah-pee-PAH-stuh",
     "partOfSpeech": "CULTURE",
     "category": "culture",
-    "definition": "Posting deliberately absurd or low-quality content online, often ironically.",
-    "example": "Her feed is mostly affectionate shitposting.",
+    "definition": "A block of text copied and pasted around the internet, often as a joke.",
+    "example": "His dramatic review became a copypasta overnight.",
     "links": [
       {
         "title": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Shitposting"
+        "url": "https://en.wikipedia.org/wiki/Copypasta"
       },
       {
         "title": "YouTube",
-        "url": "https://www.youtube.com/results?search_query=shitposting+explained"
+        "url": "https://www.youtube.com/results?search_query=copypasta+explained"
       }
     ]
   },
