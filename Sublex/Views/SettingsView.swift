@@ -23,6 +23,7 @@ struct SettingsView: View {
                     }
                 } else {
                     Toggle("Notifications", isOn: Binding(get: { remindersOn }, set: toggleNotifications))
+                        .tint(SublexTheme.switchTint)
                         .disabled(requesting)
                 }
                 if remindersOn {
@@ -38,6 +39,7 @@ struct SettingsView: View {
             }
             Section {
                 Toggle("Dynamic Island", isOn: model.binding(\.showsDynamicIsland))
+                    .tint(SublexTheme.switchTint)
                 if model.settings.showsDynamicIsland && !model.areLiveActivitiesEnabled {
                     Text("Allow Live Activities for Sublex in iOS Settings.")
                 } else if model.settings.showsDynamicIsland, model.today != nil, !model.isLearned {
@@ -52,6 +54,7 @@ struct SettingsView: View {
             }
             Section {
                 Toggle("Game Center", isOn: model.binding(\.usesGameCenter))
+                    .tint(SublexTheme.switchTint)
                 if model.settings.usesGameCenter {
                     if model.isGameCenterAuthenticated {
                         Button("Achievements") { showAchievements = true }
@@ -86,6 +89,7 @@ struct SettingsView: View {
                     get: { model.settings.widgetDisplay == .wordAndDefinition },
                     set: { shown in model.updateSettings { $0.widgetDisplay = shown ? .wordAndDefinition : .wordOnly } }
                 ))
+                .tint(SublexTheme.switchTint)
             } header: {
                 Text("Appearance")
             }
