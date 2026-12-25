@@ -8,15 +8,18 @@ import UIKit
 protocol GameCenterReporting: AnyObject {
     var isAuthenticated: Bool { get }
     func authenticate(completion: @escaping @MainActor () -> Void)
+    /// Presents the system sign-in screen when GameKit has supplied one.
+    func presentSignIn() -> Bool
     func report(_ progress: [AchievementProgress])
 }
 
-/// Live GameKit reporter. Never presents a sign-in sheet and never blocks the UI.
+/// Live GameKit reporter. Presents sign-in only when asked and never blocks the UI.
 @MainActor
 final class GameCenterManager: NSObject, GameCenterReporting {
     private(set) var isAuthenticated = false
     private var didInstallHandler = false
     private var authenticationChanged: (@MainActor () -> Void)?
+    private var signInController: UIViewController?
     /// Percentages Game Center already holds for `storedPlayerID`. `nil` until loaded.
     private var stored: [String: Double]?
     private var storedPlayerID: String?
@@ -41,12 +44,28 @@ final class GameCenterManager: NSObject, GameCenterReporting {
         guard !didInstallHandler else { completion(); return }
         didInstallHandler = true
         GKLocalPlayer.local.authenticateHandler = { [weak self] viewController, _ in
-            // Drop the system sign-in controller. Sublex never forces Game Center login.
-            _ = viewController
             Task { @MainActor in
+                // Hold the sign-in screen until the user taps Achievements.
+                self?.signInController = viewController
                 self?.finishAuthentication()
             }
         }
+    }
+
+    func presentSignIn() -> Bool {
+        guard let controller = signInController, var presenter = Self.rootViewController else { return false }
+        while let presented = presenter.presentedViewController { presenter = presented }
+        // Use it once. GameKit supplies another if the player can try again.
+        signInController = nil
+        presenter.present(controller, animated: true)
+        return true
+    }
+
+    private static var rootViewController: UIViewController? {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive }?
+            .keyWindow?.rootViewController
     }
 
     /// Sends only progress beyond what Game Center holds. Reporting a finished

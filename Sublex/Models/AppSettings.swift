@@ -28,8 +28,6 @@ struct AppSettings: Codable, Equatable {
     var widgetDisplay: WidgetDisplay = .wordAndDefinition
     /// Missing on upgrades. Treat `nil` as On.
     var dynamicIslandEnabled: Bool?
-    /// Missing on upgrades. Treat `nil` as On.
-    var gameCenterEnabled: Bool?
 
     static let `default` = AppSettings()
 
@@ -59,11 +57,6 @@ struct AppSettings: Codable, Equatable {
     var showsDynamicIsland: Bool {
         get { dynamicIslandEnabled ?? true }
         set { dynamicIslandEnabled = newValue }
-    }
-
-    var usesGameCenter: Bool {
-        get { gameCenterEnabled ?? true }
-        set { gameCenterEnabled = newValue }
     }
 
     private static func time(hour: Int, minute: Int) -> Date {

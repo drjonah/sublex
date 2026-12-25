@@ -110,11 +110,14 @@ final class GameCenterProgressStoreTests: XCTestCase {
         XCTAssertNil(state.perfectReviewCount)
     }
 
-    func testMissingGameCenterPreferenceDefaultsOn() throws {
-        XCTAssertNil(AppSettings.default.gameCenterEnabled)
-        let data = try JSONEncoder().encode(AppSettings.default)
-        let decoded = try JSONDecoder().decode(AppSettings.self, from: data)
-        XCTAssertNil(decoded.gameCenterEnabled)
+    func testSettingsSavedWithTheOldGameCenterSwitchStillDecode() throws {
+        var settings = AppSettings.default
+        settings.dropHour = 9
+        let data = try JSONEncoder().encode(settings)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        json["gameCenterEnabled"] = false
+        let old = try JSONSerialization.data(withJSONObject: json)
+        XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: old), settings)
     }
 }
 
@@ -239,15 +242,21 @@ final class AppModelGameCenterTests: XCTestCase {
         XCTAssertEqual(gameCenter.lastPercent(for: "sublex.review.perfect"), 0)
     }
 
-    func testDisabledGameCenterDoesNotReport() {
+    func testSignedOutPlayerIsOnlyPromptedOnRequest() {
         let now = date(20)
         let gameCenter = MockGameCenterReporting()
+        gameCenter.isAuthenticated = false
         let model = makeModel(now: { now }, gameCenter: gameCenter, wordCount: 4)
-        model.updateSettings { $0.usesGameCenter = false }
         model.authenticateGameCenter()
         model.learn()
+        XCTAssertFalse(model.isGameCenterAuthenticated)
         XCTAssertTrue(gameCenter.reports.isEmpty)
-        XCTAssertEqual(gameCenter.authenticateCalls, 0)
+        XCTAssertEqual(gameCenter.signInCalls, 0)
+
+        XCTAssertTrue(model.signInToGameCenter())
+        XCTAssertEqual(gameCenter.signInCalls, 1)
+        gameCenter.canPresentSignIn = false
+        XCTAssertFalse(model.signInToGameCenter())
     }
 
     func testAppModelWithoutReporterNeverTouchesGameKit() {
@@ -257,6 +266,7 @@ final class AppModelGameCenterTests: XCTestCase {
         model.learn()
         XCTAssertTrue(model.isLearned)
         XCTAssertFalse(model.isGameCenterAuthenticated)
+        XCTAssertFalse(model.signInToGameCenter())
     }
 
     private func makeModel(
@@ -277,12 +287,17 @@ final class AppModelGameCenterTests: XCTestCase {
 @MainActor
 private final class MockGameCenterReporting: GameCenterReporting {
     var isAuthenticated = true
-    private(set) var authenticateCalls = 0
+    var canPresentSignIn = true
+    private(set) var signInCalls = 0
     private(set) var reports: [[AchievementProgress]] = []
 
     func authenticate(completion: @escaping @MainActor () -> Void) {
-        authenticateCalls += 1
-        if isAuthenticated { completion() }
+        completion()
+    }
+
+    func presentSignIn() -> Bool {
+        signInCalls += 1
+        return canPresentSignIn
     }
 
     func report(_ progress: [AchievementProgress]) {

@@ -174,6 +174,62 @@ final class LiveActivityLifecycleTests: XCTestCase {
         XCTAssertEqual(fake.lastSync?.preferenceEnabled, false)
     }
 
+    func testPinFollowsTheLockScreen() {
+        let fake = RecordingLiveActivitySync()
+        let model = makeModel(liveActivities: fake)
+        XCTAssertFalse(model.isPinned)
+        fake.show()
+        XCTAssertTrue(model.isPinned)
+        fake.shownDaysChanged?(["2001-01-01"])
+        XCTAssertFalse(model.isPinned)
+    }
+
+    func testOneTapRestoresADismissedWord() {
+        let fake = RecordingLiveActivitySync()
+        let model = makeModel(liveActivities: fake)
+        fake.show()
+        fake.shownDaysChanged?([])
+        XCTAssertFalse(model.isPinned)
+        model.refresh()
+        XCTAssertFalse(fake.lastPin)
+        model.togglePin()
+        XCTAssertTrue(fake.lastPin)
+        XCTAssertTrue(model.settings.showsDynamicIsland)
+    }
+
+    func testUnpinningLastsUntilPinnedAgain() {
+        let fake = RecordingLiveActivitySync()
+        let model = makeModel(liveActivities: fake)
+        fake.show()
+        model.togglePin()
+        XCTAssertFalse(model.isPinned)
+        model.refresh()
+        XCTAssertEqual(fake.lastSync?.preferenceEnabled, false)
+        XCTAssertFalse(fake.lastPin)
+        model.togglePin()
+        XCTAssertEqual(fake.lastSync?.preferenceEnabled, true)
+        XCTAssertTrue(fake.lastPin)
+    }
+
+    func testPinShowsThePreferenceOnceLearned() {
+        let model = makeModel(liveActivities: RecordingLiveActivitySync())
+        model.learn()
+        XCTAssertTrue(model.isPinned)
+        model.togglePin()
+        XCTAssertFalse(model.isPinned)
+        model.togglePin()
+        XCTAssertTrue(model.isPinned)
+    }
+
+    func testBlockedLiveActivitiesAreNeverPinned() {
+        let fake = RecordingLiveActivitySync()
+        let model = makeModel(liveActivities: fake)
+        fake.show()
+        fake.areActivitiesEnabled = false
+        XCTAssertFalse(model.areLiveActivitiesEnabled)
+        XCTAssertFalse(model.isPinned)
+    }
+
     private func makeModel(liveActivities: RecordingLiveActivitySync) -> AppModel {
         AppModel(
             words: [word],
@@ -187,10 +243,23 @@ final class LiveActivityLifecycleTests: XCTestCase {
 final class RecordingLiveActivitySync: LiveActivitySyncing {
     var areActivitiesEnabled = true
     var lastSync: LiveActivityRequest?
+    var lastPin = false
     var endCount = 0
+    var shownDaysChanged: (@MainActor (Set<String>) -> Void)?
 
     func sync(_ request: LiveActivityRequest, pin: Bool, onScheduled: @escaping @MainActor (Date?) -> Void) {
         lastSync = request
+        lastPin = pin
         if request.content(activitiesEnabled: areActivitiesEnabled) == nil { endCount += 1 }
+    }
+
+    func observeShownDays(_ onChange: @escaping @MainActor (Set<String>) -> Void) {
+        shownDaysChanged = onChange
+    }
+
+    /// Puts the last requested word on the Lock Screen.
+    func show() {
+        guard let date = lastSync?.date else { return }
+        shownDaysChanged?([Calendar.current.civilDateString(for: date)])
     }
 }

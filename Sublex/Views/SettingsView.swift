@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Environment(\.openURL) private var openURL
     @State private var requesting = false
     @State private var showAchievements = false
+    @State private var showSignInHelp = false
 
     private var remindersOn: Bool {
         notifications.isAuthorized && model.settings.remindersEnabled != false
@@ -15,8 +16,6 @@ struct SettingsView: View {
         Form {
             Section("Daily word") {
                 DatePicker("Daily time", selection: model.binding(\.dropTimeDate), displayedComponents: .hourAndMinute)
-            }
-            Section("Reminders") {
                 if notifications.authorizationStatus == .denied {
                     Button("Allow notifications in Settings") {
                         if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
@@ -37,47 +36,7 @@ struct SettingsView: View {
                     }
                 }
             }
-            Section {
-                Toggle("Dynamic Island", isOn: model.binding(\.showsDynamicIsland))
-                    .tint(SublexTheme.switchTint)
-                if model.settings.showsDynamicIsland && !model.areLiveActivitiesEnabled {
-                    Text("Allow Live Activities for Sublex in iOS Settings.")
-                } else if model.settings.showsDynamicIsland, model.today != nil, !model.isLearned {
-                    Button("Pin today's word to Dynamic Island") {
-                        model.pinTodayToDynamicIsland()
-                    }
-                }
-            } header: {
-                Text("Live Activities")
-            } footer: {
-                Text("Shows the word on the Lock Screen and, where available, the Dynamic Island for up to eight hours or until learned.")
-            }
-            Section {
-                Toggle("Game Center", isOn: model.binding(\.usesGameCenter))
-                    .tint(SublexTheme.switchTint)
-                if model.settings.usesGameCenter {
-                    if model.isGameCenterAuthenticated {
-                        Button("Achievements") { showAchievements = true }
-                    } else {
-                        LabeledContent("Achievements", value: "Signed out")
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            } header: {
-                Text("Achievements")
-            } footer: {
-                Text("Reports streaks, learned words, and a perfect five-card review. Turn Game Center off to hide banners.")
-            }
-            Section {
-                LabeledContent("iCloud Sync", value: model.cloudSyncStatus.label)
-                Button("Sync now") {
-                    Task { await model.syncCloudNow() }
-                }
-                .disabled(model.cloudSyncStatus == .syncing)
-            } footer: {
-                Text("Streaks, history, and lists stay in your private iCloud database. No Sublex account is required.")
-            }
-            Section {
+            Section("Appearance") {
                 Picker("Theme", selection: model.binding(\.appearance)) {
                     ForEach(AppearanceMode.allCases) { Text($0.rawValue.capitalized).tag($0) }
                 }
@@ -90,8 +49,20 @@ struct SettingsView: View {
                     set: { shown in model.updateSettings { $0.widgetDisplay = shown ? .wordAndDefinition : .wordOnly } }
                 ))
                 .tint(SublexTheme.switchTint)
+            }
+            Section {
+                Button(action: openAchievements) {
+                    LabeledContent("Achievements") {
+                        if !model.isGameCenterAuthenticated { Text("Signed out") }
+                    }
+                }
+                LabeledContent("iCloud Sync", value: model.cloudSyncStatus.label)
             } header: {
-                Text("Appearance")
+                Text("Progress")
+            } footer: {
+                if model.cloudSyncStatus == .unavailable {
+                    Text("Check that you’re signed in to iCloud. Sublex tries again each time you open it.")
+                }
             }
             Section {
                 Link("Privacy Policy", destination: URL(string: "https://drjonah.github.io/sublex/privacy.html")!)
@@ -112,6 +83,11 @@ struct SettingsView: View {
         .sheet(isPresented: $showAchievements) {
             GameCenterAchievementsSheet()
         }
+        .alert("Sign in to Game Center", isPresented: $showSignInHelp) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Open the iOS Settings app, choose Game Center and sign in. Then come back to see your achievements.")
+        }
     }
 
     private var quietLabel: String {
@@ -119,6 +95,14 @@ struct SettingsView: View {
         let end = model.settings.quietEndDate
         if start == end { return "Off" }
         return "\(start.formatted(date: .omitted, time: .shortened)) – \(end.formatted(date: .omitted, time: .shortened))"
+    }
+
+    private func openAchievements() {
+        if model.isGameCenterAuthenticated {
+            showAchievements = true
+        } else if !model.signInToGameCenter() {
+            showSignInHelp = true
+        }
     }
 
     private func toggleNotifications(_ enabled: Bool) {
