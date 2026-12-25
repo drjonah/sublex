@@ -97,7 +97,7 @@ final class LiveActivityManager: LiveActivitySyncing {
         let current = WordActivity.activities.first { isToday($0, request) }
         await endActivities { $0.id != current?.id && !(request.isLearned && self.isPending($0)) }
         guard !Task.isCancelled else { return }
-        let content = ActivityContent(state: state, staleDate: request.nextDrop)
+        let content = makeContent(state, until: request.nextDrop)
         if let current {
             UserDefaults.standard.set(day, forKey: lastStartedKey)
             if current.content.state != state || current.content.staleDate != request.nextDrop {
@@ -134,7 +134,7 @@ final class LiveActivityManager: LiveActivitySyncing {
         guard !Task.isCancelled, UIApplication.shared.applicationState == .active, start > Date() else { return nil }
         let day = Calendar.current.civilDateString(for: start)
         let attributes = SublexWordAttributes(dayID: day, scheduledStart: start)
-        let content = ActivityContent(state: state, staleDate: request.followingDrop)
+        let content = makeContent(state, until: request.followingDrop)
         let alert = AlertConfiguration(title: "Today’s word", body: "\(state.word)", sound: .default)
         do {
             _ = try WordActivity.request(attributes: attributes, content: content, pushType: nil,
@@ -145,6 +145,12 @@ final class LiveActivityManager: LiveActivitySyncing {
             // Leave the regular local notification in place if scheduling fails.
             return nil
         }
+    }
+
+    /// Ranks later words higher, so a new word sits above the previous one until the app opens and ends it.
+    private func makeContent(_ state: SublexWordAttributes.ContentState,
+                             until end: Date) -> ActivityContent<SublexWordAttributes.ContentState> {
+        ActivityContent(state: state, staleDate: end, relevanceScore: end.timeIntervalSinceReferenceDate)
     }
 
     /// Whether an activity is showing the requested word's day, if that word should be shown at all.
