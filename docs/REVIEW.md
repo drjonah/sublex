@@ -1,4 +1,4 @@
-# Running Sublex 1.1
+# Running Sublex 1.2
 
 Open `Sublex.xcodeproj` in Xcode 26 or later. For an iPhone, select your signing team for both Sublex and SublexWidgetExtension. Verify both targets have access to the App Group `group.com.drjonah.sublex`. A simulator build without a shared container cannot verify cross-process widget data.
 

@@ -1,4 +1,4 @@
-# Sublex 1.1
+# Sublex 1.2
 
 The daily word takes priority. The app uses two native tabs, monochrome controls, and serif word headings. There are no accounts, ads, paid features or voice playback.
 
