@@ -28,8 +28,6 @@ struct AppSettings: Codable, Equatable {
     var widgetDisplay: WidgetDisplay = .wordAndDefinition
     /// Missing on upgrades. Treat `nil` as On.
     var dynamicIslandEnabled: Bool?
-    /// The drop day whose word was pinned again after it was learned.
-    var learnedPinDay: String?
 
     static let `default` = AppSettings()
 
