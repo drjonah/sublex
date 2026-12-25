@@ -24,10 +24,6 @@ struct WordList: Codable, Identifiable, Equatable, Hashable {
 
     func contains(_ wordID: String) -> Bool { wordIDs.contains(wordID) }
 
-    enum CodingKeys: String, CodingKey {
-        case id, name, wordIDs, createdAt, updatedAt, renamedAt, membershipChanges
-    }
-
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(UUID.self, forKey: .id)

@@ -4,7 +4,6 @@ struct BookmarkSheet: View {
     let model: AppModel
     let wordID: String
     @Environment(\.dismiss) private var dismiss
-    @State private var newName = ""
     @State private var showNew = false
 
     var body: some View {
@@ -14,7 +13,11 @@ struct BookmarkSheet: View {
                 List {
                     ForEach(model.lists) { list in
                         Button {
-                            model.toggleWord(wordID, in: list.id)
+                            if list.contains(wordID) {
+                                model.removeWord(wordID, from: list.id)
+                            } else {
+                                model.addWord(wordID, to: list.id)
+                            }
                         } label: {
                             HStack {
                                 Text(list.name)
@@ -48,16 +51,8 @@ struct BookmarkSheet: View {
                         .foregroundStyle(SublexTheme.foreground)
                 }
             }
-            .alert("New list", isPresented: $showNew) {
-                TextField("List name", text: $newName)
-                Button("Cancel", role: .cancel) { newName = "" }
-                Button("Create") {
-                    if let list = model.createList(named: newName) {
-                        model.addWord(wordID, to: list.id)
-                    }
-                    newName = ""
-                }
-                .disabled(newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .newListAlert(isPresented: $showNew) { name in
+                if let list = model.createList(named: name) { model.addWord(wordID, to: list.id) }
             }
         }
         .presentationDetents([.medium, .large])

@@ -17,7 +17,7 @@ struct SublexTimelineProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<SublexEntry>) -> Void) {
         let now = Date()
-        let snapshots = WidgetSnapshotStore.shared.timeline()
+        let snapshots = WidgetSnapshotStore().timeline()
         var entries = [SublexEntry(date: now, snapshot: currentSnapshot(in: snapshots, now: now))]
         entries += snapshots.filter { $0.updatedAt > now }.map {
             SublexEntry(date: $0.updatedAt, snapshot: $0)
@@ -25,7 +25,7 @@ struct SublexTimelineProvider: TimelineProvider {
         completion(Timeline(entries: entries, policy: .never))
     }
 
-    private func currentSnapshot(in snapshots: [WidgetSnapshot] = WidgetSnapshotStore.shared.timeline(),
+    private func currentSnapshot(in snapshots: [WidgetSnapshot] = WidgetSnapshotStore().timeline(),
                                  now: Date = Date()) -> WidgetSnapshot {
         snapshots.last { $0.updatedAt <= now } ?? snapshots.first ?? .placeholder
     }
@@ -112,10 +112,10 @@ struct SublexLockScreenView: View {
         Group {
             switch family {
             case .accessoryInline:
-                Text(entry.snapshot.lockScreenInlineText)
+                Text(entry.snapshot.word)
             default:
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.snapshot.lockScreenWord)
+                    Text(entry.snapshot.word)
                         .font(.system(.headline, design: .serif))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)

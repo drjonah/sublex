@@ -2,12 +2,6 @@ import Foundation
 
 /// Launch-argument fixtures for Simulator screenshots. Not used in normal runs.
 enum DemoSeed {
-    static let todayArg = "-screenshotToday"
-    static let archiveArg = "-screenshotArchive"
-    static let archiveSearchArg = "-screenshotArchiveSearch"
-    static let reviewArg = "-screenshotReview"
-    static let settingsArg = "-screenshotSettings"
-
     static var arguments: [String] {
         #if DEBUG
         ProcessInfo.processInfo.arguments
@@ -15,11 +9,11 @@ enum DemoSeed {
         []
         #endif
     }
-    static var wantsToday: Bool { arguments.contains(todayArg) }
-    static var wantsArchive: Bool { arguments.contains(archiveArg) }
-    static var wantsArchiveSearch: Bool { arguments.contains(archiveSearchArg) }
-    static var wantsReview: Bool { arguments.contains(reviewArg) }
-    static var wantsSettings: Bool { arguments.contains(settingsArg) }
+    static var wantsToday: Bool { arguments.contains("-screenshotToday") }
+    static var wantsArchive: Bool { arguments.contains("-screenshotArchive") }
+    static var wantsArchiveSearch: Bool { arguments.contains("-screenshotArchiveSearch") }
+    static var wantsReview: Bool { arguments.contains("-screenshotReview") }
+    static var wantsSettings: Bool { arguments.contains("-screenshotSettings") }
     static var isActive: Bool {
         wantsToday || wantsArchive || wantsArchiveSearch || wantsReview || wantsSettings
     }
@@ -34,7 +28,6 @@ enum DemoSeed {
     struct Fixture {
         var state: QueueState
         var lists: [WordList]
-        var reviews: [String: ReviewRecord]
     }
 
     static func twoWeekFixture(words: [Word], now: Date = Date(), calendar: Calendar = .current) -> Fixture {
@@ -54,7 +47,6 @@ enum DemoSeed {
         let remaining = words.map(\.id).filter { learned[$0] == nil }
         var state = QueueState()
         state.learned = learned
-        state.unseen = Array(remaining.dropFirst())
         state.currentID = remaining.first
         state.currentDropDay = QueueEngine().dropDay(for: now)
         if let missed = remaining.dropFirst().first {
@@ -73,6 +65,6 @@ enum DemoSeed {
             WordList(name: "Megan's Favorites", wordIDs: meganIDs, createdAt: day(-10)),
             WordList(name: "Shortlist", wordIDs: ["laconic", "kayfabe"].filter { learned[$0] != nil }, createdAt: day(-3))
         ]
-        return Fixture(state: state, lists: lists, reviews: [:])
+        return Fixture(state: state, lists: lists)
     }
 }

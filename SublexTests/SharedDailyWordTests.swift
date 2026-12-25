@@ -37,8 +37,8 @@ final class SharedDailyWordTests: XCTestCase {
     @MainActor
     func testIndependentStoresShareTheSameDailyWord() {
         let now = date(20)
-        let storeA = ProgressStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
-        let storeB = ProgressStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let storeA = ProgressStore.temporary()
+        let storeB = ProgressStore.temporary()
         let a = makeModel(store: storeA, now: now)
         let b = makeModel(store: storeB, now: now)
         XCTAssertEqual(a.today?.id, b.today?.id)
@@ -63,49 +63,6 @@ final class SharedDailyWordTests: XCTestCase {
         engine.rollover(&state, now: date(21))
         XCTAssertEqual(state.currentID, engine.sharedWordID(on: date(21, hour: 0)))
         XCTAssertNil(pinned.first { $0.id == state.currentID }?.date)
-    }
-
-    func testSkipUsesDeterministicFallbackThenResumesSharedSchedule() {
-        var engine = makeEngine()
-        var state = engine.seeded(words: catalog(), now: date(20))
-        let shared = state.currentID!
-        engine.skip(&state, now: date(20))
-        let fallback = state.currentID!
-        XCTAssertNotEqual(fallback, shared)
-        XCTAssertEqual(fallback, engine.sharedWordID(on: date(20, hour: 0), excluding: [shared]))
-
-        var other = makeEngine()
-        var parallel = other.seeded(words: catalog(), now: date(20))
-        other.skip(&parallel, now: date(20))
-        XCTAssertEqual(parallel.currentID, fallback)
-
-        engine.rollover(&state, now: date(21))
-        XCTAssertEqual(state.currentID, engine.sharedWordID(on: date(21, hour: 0)))
-        XCTAssertNil(state.skippedToday)
-        XCTAssertEqual(state.missed?[fallback], date(20, hour: 7))
-    }
-
-    @MainActor
-    func testSkipOnAppModelUpdatesTodayAndWidgetThenResumesTomorrow() {
-        var now = date(20)
-        let suite = "shared.skip.widget.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defaults.removePersistentDomain(forName: suite)
-        let widgetStore = WidgetSnapshotStore(defaults: defaults)
-        let store = ProgressStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
-        let model = AppModel(words: catalog(), store: store, engine: makeEngine(),
-                             widgetStore: widgetStore, clock: { now })
-        let shared = model.today!.id
-        XCTAssertEqual(widgetStore.load()?.word, model.today?.word)
-        model.skip()
-        XCTAssertNotEqual(model.today?.id, shared)
-        XCTAssertEqual(widgetStore.load()?.word, model.today?.word)
-        let fallback = model.today!.id
-        now = date(21)
-        model.refresh()
-        XCTAssertEqual(model.today?.id, makeEngine().sharedWordID(on: date(21, hour: 0)))
-        XCTAssertEqual(model.history(filter: .missed).map(\.id), [fallback])
-        defaults.removePersistentDomain(forName: suite)
     }
 
     func testMissedDayRolloverUsesTheNewSharedWord() {
@@ -248,17 +205,6 @@ final class TimeZoneStreakTests: XCTestCase {
         XCTAssertTrue(state.isCurrentLearned)
         XCTAssertEqual(state.streak, 3)
     }
-
-    func testSkippedWordStaysSkippedAfterTravel() {
-        let home = "America/Los_Angeles"
-        var engine = QueueEngine(calendar: calendar(home))
-        var state = engine.seeded(words: words, now: date(home, 21))
-        engine.skip(&state, now: date(home, 21))
-        let fallback = state.currentID
-        engine.calendar = calendar("America/New_York")
-        engine.rollover(&state, now: date("America/New_York", 21, 21))
-        XCTAssertEqual(state.currentID, fallback)
-    }
 }
 
 final class FeedSyncFallbackTests: XCTestCase {
@@ -363,7 +309,7 @@ final class FeedSyncFallbackTests: XCTestCase {
         let cache = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let sync = makeSync(cache: cache, defaults: isolatedDefaults())
         MockFeedURLProtocol.handler = { _ in throw URLError(.notConnectedToInternet) }
-        let store = ProgressStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let store = ProgressStore.temporary()
         let model = AppModel(words: bundled, store: store, sync: sync)
         let today = model.today
         await model.syncFeed()

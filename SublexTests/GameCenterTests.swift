@@ -16,28 +16,18 @@ final class AchievementCatalogTests: XCTestCase {
                 "sublex.review.perfect"
             ]
         )
-        XCTAssertEqual(SublexAchievement.streak7.title, "First Week")
-        XCTAssertEqual(SublexAchievement.streak30.title, "Monthly Habit")
-        XCTAssertEqual(SublexAchievement.streak100.title, "Centurion")
-        XCTAssertEqual(SublexAchievement.words10.title, "Getting Started")
-        XCTAssertEqual(SublexAchievement.words50.title, "Lexicon")
-        XCTAssertEqual(SublexAchievement.words100.title, "Scholar")
-        XCTAssertEqual(SublexAchievement.words365.title, "Full Year")
-        XCTAssertEqual(SublexAchievement.reviewPerfect.title, "Sharp Recall")
     }
 }
 
 final class AchievementEvaluatorTests: XCTestCase {
-    func testStreakBoundariesUseBestOrCurrentAndStayMonotonic() {
-        XCTAssertEqual(percent(.streak7, current: 0, best: 0), 0)
-        XCTAssertEqual(percent(.streak7, current: 6, best: 0), 6.0 / 7.0 * 100, accuracy: 0.0001)
-        XCTAssertEqual(percent(.streak7, current: 7, best: 0), 100)
-        XCTAssertEqual(percent(.streak7, current: 0, best: 7), 100)
-        XCTAssertEqual(percent(.streak30, current: 7, best: 7), 7.0 / 30.0 * 100, accuracy: 0.0001)
-        XCTAssertEqual(percent(.streak30, current: 30, best: 12), 100)
-        XCTAssertEqual(percent(.streak100, current: 30, best: 30), 30)
-        XCTAssertEqual(percent(.streak100, current: 4, best: 100), 100)
-        XCTAssertEqual(percent(.streak100, current: 100, best: 40), 100)
+    func testStreakBoundaries() {
+        XCTAssertEqual(percent(.streak7, best: 0), 0)
+        XCTAssertEqual(percent(.streak7, best: 6), 6.0 / 7.0 * 100, accuracy: 0.0001)
+        XCTAssertEqual(percent(.streak7, best: 7), 100)
+        XCTAssertEqual(percent(.streak30, best: 7), 7.0 / 30.0 * 100, accuracy: 0.0001)
+        XCTAssertEqual(percent(.streak30, best: 30), 100)
+        XCTAssertEqual(percent(.streak100, best: 30), 30)
+        XCTAssertEqual(percent(.streak100, best: 100), 100)
     }
 
     func testLearnedWordBoundaries() {
@@ -60,18 +50,15 @@ final class AchievementEvaluatorTests: XCTestCase {
     }
 
     func testPercentagesClampToZeroThroughOneHundred() {
-        XCTAssertEqual(percent(.streak7, current: -3, best: -8), 0)
+        XCTAssertEqual(percent(.streak7, best: -8), 0)
         XCTAssertEqual(percent(.words10, learned: -1), 0)
         XCTAssertEqual(percent(.reviewPerfect, perfect: -2), 0)
-        XCTAssertEqual(percent(.streak100, current: 250, best: 250), 100)
-        XCTAssertEqual(AchievementEvaluator.clampedPercent(-10, target: 7), 0)
-        XCTAssertEqual(AchievementEvaluator.clampedPercent(20, target: 7), 100)
-        XCTAssertEqual(AchievementEvaluator.clampedPercent(3, target: 0), 0)
+        XCTAssertEqual(percent(.streak100, best: 250), 100)
     }
 
     func testAllProgressReportsEveryCatalogID() {
         let progress = AchievementEvaluator.allProgress(
-            currentStreak: 7, bestStreak: 7, learnedCount: 10, perfectReviewSessions: 0
+            bestStreak: 7, learnedCount: 10, perfectReviewSessions: 0
         )
         XCTAssertEqual(progress.map(\.id), SublexAchievement.allCases.map(\.rawValue))
         XCTAssertEqual(progress.first { $0.achievement == .streak7 }?.percentComplete, 100)
@@ -81,7 +68,7 @@ final class AchievementEvaluatorTests: XCTestCase {
 
     func testAdvancedSkipsStoredProgressAndFinishedAchievements() {
         let progress = AchievementEvaluator.allProgress(
-            currentStreak: 7, bestStreak: 7, learnedCount: 10, perfectReviewSessions: 0
+            bestStreak: 7, learnedCount: 10, perfectReviewSessions: 0
         )
         let first = AchievementEvaluator.advanced(progress, beyond: [:])
         XCTAssertFalse(first.contains { $0.achievement == .reviewPerfect })
@@ -91,7 +78,7 @@ final class AchievementEvaluatorTests: XCTestCase {
         XCTAssertTrue(AchievementEvaluator.advanced(progress, beyond: stored).isEmpty)
 
         let next = AchievementEvaluator.allProgress(
-            currentStreak: 8, bestStreak: 8, learnedCount: 11, perfectReviewSessions: 0
+            bestStreak: 8, learnedCount: 11, perfectReviewSessions: 0
         )
         XCTAssertEqual(
             AchievementEvaluator.advanced(next, beyond: stored).map(\.achievement),
@@ -101,14 +88,12 @@ final class AchievementEvaluatorTests: XCTestCase {
 
     private func percent(
         _ achievement: SublexAchievement,
-        current: Int = 0,
         best: Int = 0,
         learned: Int = 0,
         perfect: Int = 0
     ) -> Double {
         AchievementEvaluator.percentComplete(
             for: achievement,
-            currentStreak: current,
             bestStreak: best,
             learnedCount: learned,
             perfectReviewSessions: perfect
@@ -258,7 +243,7 @@ final class AppModelGameCenterTests: XCTestCase {
         let now = date(20)
         let gameCenter = MockGameCenterReporting()
         let model = makeModel(now: { now }, gameCenter: gameCenter, wordCount: 4)
-        model.setGameCenterEnabled(false)
+        model.updateSettings { $0.usesGameCenter = false }
         model.authenticateGameCenter()
         model.learn()
         XCTAssertTrue(gameCenter.reports.isEmpty)
@@ -281,7 +266,7 @@ final class AppModelGameCenterTests: XCTestCase {
     ) -> AppModel {
         AppModel(
             words: words(wordCount),
-            store: ProgressStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)),
+            store: ProgressStore.temporary(),
             engine: QueueEngine(calendar: calendar, dropTime: 7 * 3600),
             gameCenter: gameCenter,
             clock: now

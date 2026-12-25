@@ -9,24 +9,24 @@ final class CloudKitClient: CloudDatabaseClient {
     private var container: CKContainer?
     private var fetchedRecord: CKRecord?
 
-    func accountAvailability() async -> CloudAccountAvailability {
+    func isAvailable() async -> Bool {
         // The unsigned simulator and isolated test host must never initialize CloudKit.
         #if targetEnvironment(simulator)
-        return .unavailable
+        return false
         #else
-        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return .unavailable }
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return false }
         let container = CKContainer(identifier: "iCloud.app.sublex.Sublex")
         do {
-            guard try await container.accountStatus() == .available else { return .unavailable }
+            guard try await container.accountStatus() == .available else { return false }
             let owner = try await container.userRecordID().recordName
             if let bound = UserDefaults.standard.string(forKey: accountKey), bound != owner {
-                return .unavailable
+                return false
             }
             UserDefaults.standard.set(owner, forKey: accountKey)
             self.container = container
-            return .available
+            return true
         } catch {
-            return .unavailable
+            return false
         }
         #endif
     }

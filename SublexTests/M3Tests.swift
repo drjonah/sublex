@@ -15,8 +15,8 @@ final class NudgeSchedulerTests: XCTestCase {
         cal.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
     }
 
-    func hours(_ triggers: [NudgeTrigger]) -> [Int] {
-        triggers.map { cal.component(.hour, from: $0.date) }
+    func hours(_ reminders: [Reminder]) -> [Int] {
+        reminders.map { cal.component(.hour, from: $0.date) }
     }
 
     func schedule(
@@ -25,37 +25,35 @@ final class NudgeSchedulerTests: XCTestCase {
         quiet: QuietHours? = nil,
         learned: Bool = false,
         dropHour: Int = 7
-    ) -> [NudgeTrigger] {
-        NudgeScheduler.triggers(
-            now: now,
-            dropHour: dropHour,
-            dropMinute: 0,
-            intensity: intensity,
-            quietHours: quiet ?? overnight,
-            isLearnedToday: learned,
-            calendar: cal
-        )
+    ) -> [Reminder] {
+        let quiet = quiet ?? overnight
+        var settings = AppSettings()
+        settings.dropHour = dropHour
+        settings.nudgeIntensity = intensity
+        settings.quietStartHour = quiet.startHour
+        settings.quietEndHour = quiet.endHour
+        let entry = WidgetSnapshot(word: "laconic", partOfSpeech: "adj.", definition: "Brief.", isLearned: learned,
+                                   display: .wordAndDefinition, updatedAt: date(dropHour))
+        return NudgeScheduler.reminders(for: [entry], settings: settings, now: now, calendar: cal)
     }
 
     func testGentleSchedulesMorningDropOnly() {
-        let triggers = schedule(now: date(6), intensity: .gentle)
-        XCTAssertEqual(hours(triggers), [7])
-        XCTAssertTrue(triggers[0].isDrop)
+        let reminders = schedule(now: date(6), intensity: .gentle)
+        XCTAssertEqual(hours(reminders), [7])
+        XCTAssertEqual(reminders[0].title, "Today’s word")
+        XCTAssertEqual(reminders[0].body, "laconic")
         XCTAssertTrue(schedule(now: date(8), intensity: .gentle).isEmpty)
     }
 
     func testNormalAddsTwoFollowUps() {
-        let triggers = schedule(now: date(6), intensity: .normal)
-        XCTAssertEqual(hours(triggers), [7, 10, 14])
-        XCTAssertEqual(triggers.map(\.isDrop), [true, false, false])
+        let reminders = schedule(now: date(6), intensity: .normal)
+        XCTAssertEqual(hours(reminders), [7, 10, 14])
+        XCTAssertEqual(reminders.map(\.title), ["Today’s word", "laconic", "laconic"])
         XCTAssertEqual(hours(schedule(now: date(11), intensity: .normal)), [14])
     }
 
     func testRelentlessRepeatsEveryTwoHoursUntilQuiet() {
-        let triggers = schedule(now: date(6), intensity: .relentless)
-        XCTAssertEqual(hours(triggers), [7, 9, 11, 13, 15, 17, 19, 21])
-        XCTAssertTrue(triggers[0].isDrop)
-        XCTAssertFalse(triggers.dropFirst().contains(where: \.isDrop))
+        XCTAssertEqual(hours(schedule(now: date(6), intensity: .relentless)), [7, 9, 11, 13, 15, 17, 19, 21])
     }
 
     func testOvernightQuietHoursWrapAround() {
@@ -66,9 +64,8 @@ final class NudgeSchedulerTests: XCTestCase {
         XCTAssertTrue(NudgeScheduler.isInQuietHours(date(22), quietHours: overnight, calendar: cal))
 
         let eveningDrop = schedule(now: date(19), intensity: .relentless, dropHour: 20)
-        XCTAssertEqual(hours(eveningDrop), [20])
-        XCTAssertFalse(hours(eveningDrop).contains(22))
-        XCTAssertFalse(hours(eveningDrop).contains(0))
+        // The word stays current until the next evening, so reminders resume after quiet hours.
+        XCTAssertEqual(hours(eveningDrop), [20, 8, 10, 12, 14, 16, 18])
     }
 
     func testDaytimeQuietHoursSkipInteriorNudges() {
@@ -81,7 +78,7 @@ final class NudgeSchedulerTests: XCTestCase {
         XCTAssertEqual(hours(normal), [7, 10])
 
         let relentless = schedule(now: date(6), intensity: .relentless, quiet: daytime)
-        XCTAssertEqual(hours(relentless), [7, 9, 11, 15, 17, 19, 21, 23])
+        XCTAssertEqual(hours(relentless), [7, 9, 11, 15, 17, 19, 21, 23, 1, 3, 5])
     }
 
     func testLearnedTodayYieldsNoNudges() {
@@ -130,7 +127,7 @@ final class WidgetSnapshotTests: XCTestCase {
         defaults.removePersistentDomain(forName: suite)
         let store = WidgetSnapshotStore(defaults: defaults)
 
-        XCTAssertNil(store.load())
+        XCTAssertNil(store.timeline().first)
         let snapshot = WidgetSnapshot.make(
             word: Word(id: "kayfabe", word: "kayfabe", phonetic: "", partOfSpeech: "CULTURE",
                        category: .culture, definition: "Staged as real.", example: "e", links: []),
@@ -138,15 +135,15 @@ final class WidgetSnapshotTests: XCTestCase {
             display: .wordOnly,
             now: Date(timeIntervalSince1970: 42)
         )
-        store.save(snapshot)
-        XCTAssertEqual(store.load(), snapshot)
-        XCTAssertEqual(WidgetSnapshotStore(defaults: defaults).load()?.display, .wordOnly)
+        store.save([snapshot])
+        XCTAssertEqual(store.timeline().first, snapshot)
+        XCTAssertEqual(WidgetSnapshotStore(defaults: defaults).timeline().first?.display, .wordOnly)
         defaults.removePersistentDomain(forName: suite)
     }
 
     @MainActor
     func testAppModelWritesSnapshotOnLearnAndDisplayChange() {
-        let progress = ProgressStore(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json"))
+        let progress = ProgressStore.temporary()
         let suite = "m3.model.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
@@ -165,16 +162,16 @@ final class WidgetSnapshotTests: XCTestCase {
             settingsStore: SettingsStore(defaults: defaults),
             widgetStore: widgetStore
         )
-        XCTAssertEqual(widgetStore.load()?.word, "laconic")
-        XCTAssertEqual(widgetStore.load()?.isLearned, false)
-        XCTAssertEqual(widgetStore.load()?.showsDefinition, true)
+        XCTAssertEqual(widgetStore.timeline().first?.word, "laconic")
+        XCTAssertEqual(widgetStore.timeline().first?.isLearned, false)
+        XCTAssertEqual(widgetStore.timeline().first?.showsDefinition, true)
 
         model.learn()
-        XCTAssertEqual(widgetStore.load()?.isLearned, true)
+        XCTAssertEqual(widgetStore.timeline().first?.isLearned, true)
 
-        model.setWidgetDisplay(.wordOnly)
-        XCTAssertEqual(widgetStore.load()?.display, .wordOnly)
-        XCTAssertEqual(widgetStore.load()?.showsDefinition, false)
+        model.updateSettings { $0.widgetDisplay = .wordOnly }
+        XCTAssertEqual(widgetStore.timeline().first?.display, .wordOnly)
+        XCTAssertEqual(widgetStore.timeline().first?.showsDefinition, false)
 
         defaults.removePersistentDomain(forName: suite)
         widgetDefaults.removePersistentDomain(forName: widgetSuite)

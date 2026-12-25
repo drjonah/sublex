@@ -6,16 +6,15 @@ struct AllListsView: View {
     @State private var query = ""
     @State private var sort: ListSort = .recent
     @State private var showNewList = false
-    @State private var newListName = ""
     @State private var selectedList: WordList?
 
     var body: some View {
-        let results = model.sortedLists(query: query, sort: sort)
+        let results = ListCatalog.filtered(model.lists, query: query, sort: sort)
         List(results) { list in
             NavigationLink(value: list.id) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(list.name).font(.system(.title3, design: .serif))
-                    Text("\(list.wordCount) word\(list.wordCount == 1 ? "" : "s")")
+                    Text(list.wordCount.counted("word"))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 .padding(.vertical, 5)
@@ -42,15 +41,7 @@ struct AllListsView: View {
                 Button("New list", systemImage: "plus") { showNewList = true }
             }
         }
-        .alert("New list", isPresented: $showNewList) {
-            TextField("List name", text: $newListName)
-            Button("Cancel", role: .cancel) { newListName = "" }
-            Button("Create") {
-                selectedList = model.createList(named: newListName)
-                newListName = ""
-            }
-            .disabled(newListName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        }
+        .newListAlert(isPresented: $showNewList) { selectedList = model.createList(named: $0) }
         .navigationDestination(item: $selectedList) { ListDetailView(model: model, listID: $0.id) }
     }
 }

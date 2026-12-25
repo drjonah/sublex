@@ -11,14 +11,6 @@ protocol GameCenterReporting: AnyObject {
     func report(_ progress: [AchievementProgress])
 }
 
-/// Silent stand-in for previews, isolated launches, and unsigned hosts.
-@MainActor
-final class NoOpGameCenterReporting: GameCenterReporting {
-    var isAuthenticated: Bool { false }
-    func authenticate(completion: @escaping @MainActor () -> Void) {}
-    func report(_ progress: [AchievementProgress]) {}
-}
-
 /// Live GameKit reporter. Never presents a sign-in sheet and never blocks the UI.
 @MainActor
 final class GameCenterManager: NSObject, GameCenterReporting {

@@ -7,11 +7,16 @@ struct LiveActivityRequest: Equatable {
     var preferenceEnabled: Bool
     var word: Word?
     var isLearned: Bool
-    var isSkipped: Bool
     var date: Date
     var nextDrop: Date
     var upcomingWord: Word?
     var followingDrop: Date
+
+    /// What to show now, or `nil` to end today's activity.
+    func content(activitiesEnabled: Bool, calendar: Calendar = .current) -> SublexWordAttributes.ContentState? {
+        guard preferenceEnabled, activitiesEnabled, let word, !isLearned else { return nil }
+        return .make(word: word, isLearned: false, date: date, calendar: calendar)
+    }
 }
 
 @MainActor
@@ -43,31 +48,20 @@ final class LiveActivityManager: LiveActivitySyncing {
     }
 
     private func reconcile(_ request: LiveActivityRequest, pin: Bool) async -> Date? {
-        let transition = LiveActivityLifecycle.transition(
-            preferenceEnabled: request.preferenceEnabled,
-            activitiesEnabled: areActivitiesEnabled,
-            word: request.word,
-            isLearned: request.isLearned,
-            isSkipped: request.isSkipped,
-            date: request.date
-        )
-
-        switch transition {
-        case .present(let state):
+        if let state = request.content(activitiesEnabled: areActivitiesEnabled) {
             await present(state, request: request, pin: pin)
             return nil
-        case .dismiss:
-            if #available(iOS 26.0, *), request.preferenceEnabled, areActivitiesEnabled,
-               let upcoming = request.upcomingWord, request.nextDrop > Date() {
-                return await schedule(upcoming, request: request)
-            }
-            await endOthers(keeping: nil)
-            return nil
         }
+        if #available(iOS 26.0, *), request.preferenceEnabled, areActivitiesEnabled,
+           let upcoming = request.upcomingWord, request.nextDrop > Date() {
+            return await schedule(upcoming, request: request)
+        }
+        await endOthers(keeping: nil)
+        return nil
     }
 
     private func present(_ state: SublexWordAttributes.ContentState, request: LiveActivityRequest, pin: Bool) async {
-        let day = SublexWordAttributes.dayID(for: request.date)
+        let day = Calendar.current.civilDateString(for: request.date)
         let current = WordActivity.activities.first {
             $0.attributes.dayID == day && ($0.activityState == .active || $0.activityState == .stale)
         }
@@ -106,7 +100,7 @@ final class LiveActivityManager: LiveActivitySyncing {
         }
         if existing != nil { return start }
         guard !Task.isCancelled, UIApplication.shared.applicationState == .active, start > Date() else { return nil }
-        let day = SublexWordAttributes.dayID(for: start)
+        let day = Calendar.current.civilDateString(for: start)
         let attributes = SublexWordAttributes(dayID: day, scheduledStart: start)
         let content = ActivityContent(state: state, staleDate: request.followingDrop)
         let alert = AlertConfiguration(title: "Today’s word", body: "\(state.word)", sound: .default)

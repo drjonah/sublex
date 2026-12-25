@@ -115,9 +115,7 @@ struct ReviewView: View {
         case .gotIt: session.gotIt(records: &records, now: Date())
         }
         model.saveReviewRecords(records)
-        if session.isComplete {
-            model.completeReviewSession(session)
-        }
+        model.completeReviewSession(session)
     }
 
     private var completion: some View {
@@ -132,9 +130,8 @@ struct ReviewView: View {
     }
 
     private var summaryText: String {
-        let count = session.plannedCount
         let retries = session.missedIDs.count
-        let summary = "\(count) word\(count == 1 ? "" : "s") reviewed"
+        let summary = "\(session.plannedCount.counted("word")) reviewed"
         return retries == 0 ? summary : "\(summary) · \(retries) \(retries == 1 ? "retry" : "retries")"
     }
 }

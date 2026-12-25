@@ -39,11 +39,3 @@ enum CloudSyncStatus: Equatable {
         }
     }
 }
-
-enum CloudAccountAvailability: Equatable {
-    case available
-    case noAccount
-    case restricted
-    case couldNotDetermine
-    case unavailable
-}

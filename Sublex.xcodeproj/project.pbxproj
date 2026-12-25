@@ -22,7 +22,6 @@
 		363232031AE87EF481A55A3F /* WordFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62C9B8A8327688D92F0F6E9D /* WordFeed.swift */; };
 		39BF7D9B53DD4837C5620D85 /* WidgetSnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6304D161952DBAAC82C6620A /* WidgetSnapshotStore.swift */; };
 		3CC96BAE43BE67F35864EBC0 /* ListCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B707D310D46F9FCC97A51C /* ListCatalog.swift */; };
-		402E877CFB8A89549E7F7BE7 /* ReviewStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDD390067A5A6917E2EEAA80 /* ReviewStore.swift */; };
 		43B28068D0EFF819495FABF0 /* SublexWordAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27ABA27D678BF8428D643BA9 /* SublexWordAttributes.swift */; };
 		44483D8EEBFB2C72F63AC469 /* SublexWordAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27ABA27D678BF8428D643BA9 /* SublexWordAttributes.swift */; };
 		4CB3B95279B3CA179D2104F7 /* Word.swift in Sources */ = {isa = PBXBuildFile; fileRef = B21E3F8FE28E70FE18EE983B /* Word.swift */; };
@@ -43,7 +42,6 @@
 		795F17799AB5A67E83025A88 /* AllListsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F4798DD0E329A4CEE2F6986 /* AllListsView.swift */; };
 		851A71B08C276ABE21F72AB5 /* ReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 164B683BAABAF6DE2FB8F7EA /* ReviewView.swift */; };
 		8A5E4293851BBC80708D1692 /* BookmarkSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7785FECFCE35F3E27F76C02 /* BookmarkSheet.swift */; };
-		8B02262D13C4E3D932E01517 /* ListsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E04643C84913099D5861631 /* ListsStore.swift */; };
 		8C2396795D51BA695206BC92 /* CloudKitClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB8B374AB12E8803D957CEEA /* CloudKitClient.swift */; };
 		8CD32FB107A381ECF61A4289 /* SublexTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 765B616F9CCB05CE9F0D9FF5 /* SublexTests.swift */; };
 		93EEC6C1BC33078E816E6CEB /* ProgressStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58E73B45F1D078F6B9E84016 /* ProgressStore.swift */; };
@@ -105,7 +103,6 @@
 /* Begin PBXFileReference section */
 		00B37603B60A548BB2915B3A /* DemoSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoSeed.swift; sourceTree = "<group>"; };
 		0D0FC1E1C67CEC9E728B9940 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
-		0E04643C84913099D5861631 /* ListsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListsStore.swift; sourceTree = "<group>"; };
 		0F1DACD6B6BB9BFE2C9A9EBB /* Sublex.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Sublex.entitlements; sourceTree = "<group>"; };
 		0F4798DD0E329A4CEE2F6986 /* AllListsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AllListsView.swift; sourceTree = "<group>"; };
 		120E52FAFE06A2B3E8BAE34C /* SublexWidgetExtension.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = SublexWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -153,7 +150,6 @@
 		B21E3F8FE28E70FE18EE983B /* Word.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Word.swift; sourceTree = "<group>"; };
 		B57DEABF14D8A4C612DC44DA /* SublexTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SublexTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B7785FECFCE35F3E27F76C02 /* BookmarkSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarkSheet.swift; sourceTree = "<group>"; };
-		BDD390067A5A6917E2EEAA80 /* ReviewStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewStore.swift; sourceTree = "<group>"; };
 		C9C3E1C81534EFCB92F330EE /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
 		D1B707D310D46F9FCC97A51C /* ListCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListCatalog.swift; sourceTree = "<group>"; };
 		DBCF31F8E2AB0EAC74F4C02C /* Sublex.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Sublex.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -266,9 +262,7 @@
 				21BB6316E325BADCF31D723D /* AppGroup.swift */,
 				F5CB9843B6CDB006B1EEF25A /* AppModel.swift */,
 				00B37603B60A548BB2915B3A /* DemoSeed.swift */,
-				0E04643C84913099D5861631 /* ListsStore.swift */,
 				58E73B45F1D078F6B9E84016 /* ProgressStore.swift */,
-				BDD390067A5A6917E2EEAA80 /* ReviewStore.swift */,
 				C9C3E1C81534EFCB92F330EE /* SettingsStore.swift */,
 				6304D161952DBAAC82C6620A /* WidgetSnapshotStore.swift */,
 			);
@@ -479,7 +473,6 @@
 				1B2A62A90A816CAC528EA69C /* HistoryBank.swift in Sources */,
 				3CC96BAE43BE67F35864EBC0 /* ListCatalog.swift in Sources */,
 				183DF70BAB6FE2AD5C6B0EEA /* ListDetailView.swift in Sources */,
-				8B02262D13C4E3D932E01517 /* ListsStore.swift in Sources */,
 				B2D6FF67C629EC2E47F8D5E4 /* LiveActivityManager.swift in Sources */,
 				0AB2A611CFE58A6E807F5D81 /* NotificationManager.swift in Sources */,
 				6FAC0333C333F895377A06A9 /* NudgeScheduler.swift in Sources */,
@@ -487,7 +480,6 @@
 				D9B6C9E4922561D7F3635376 /* QueueEngine.swift in Sources */,
 				7625AFA0C7525C6B313A5F69 /* QueueState.swift in Sources */,
 				CAF31BA73FDCEBC0B4C4E748 /* ReviewSession.swift in Sources */,
-				402E877CFB8A89549E7F7BE7 /* ReviewStore.swift in Sources */,
 				851A71B08C276ABE21F72AB5 /* ReviewView.swift in Sources */,
 				2EBEF8C8FB714A71839E1581 /* RootView.swift in Sources */,
 				7878B8A326AB7206A2080CCF /* SettingsStore.swift in Sources */,
