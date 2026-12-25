@@ -1,6 +1,6 @@
 # Sublex for iPhone
 
-These six English screenshots show version 1.0 (2) on the iPhone 17 Pro Max simulator running iOS 26.5. The lists, history and streak use sample data. Each PNG is an unedited 1320 × 2868 capture.
+These six English screenshots show version 1.2 (5) on the iPhone 17 Pro Max simulator running iOS 26.5. The lists, history and streak use sample data. Each PNG is an unedited 1320 × 2868 capture. The [medium](medium) folder has the same six screens at 1206 × 2622 from the iPhone 17 Pro simulator, for the 6.1 and 6.3 inch display slot.
 
 Use the numbered PNG files in order for the [large iPhone display](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/) in App Store Connect. The [Dynamic Island preview](../iphone/dynamic-island.png) is separate because it shows the Home Screen.
 
