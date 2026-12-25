@@ -42,27 +42,10 @@ struct CloudStateMerger {
     }
 
     private func recomputeStreaks(_ state: inout CloudUserState, now: Date) {
-        var civil = Calendar(identifier: .gregorian)
-        civil.timeZone = calendar.timeZone
-        let today = dropDay(for: now)
-        var previous: Date?
-        var run = 0
-        // Only count dates that have dropped on this device.
-        for key in creditedDays(state).sorted() {
-            let parts = key.split(separator: "-").compactMap { Int($0) }
-            guard parts.count == 3,
-                  let day = civil.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])),
-                  day <= today else { continue }
-            run = previous.map { dayDiff($0, day) == 1 ? run + 1 : 1 } ?? 1
-            state.bestStreak = max(state.bestStreak, run)
-            previous = day
-        }
-        state.lastLearnedDropDay = previous
-        state.currentStreak = previous.map { dayDiff($0, today) <= 1 ? run : 0 } ?? 0
-    }
-
-    private func dayDiff(_ a: Date, _ b: Date) -> Int {
-        calendar.dateComponents([.day], from: a, to: b).day ?? 0
+        let streaks = engine.streaks(for: creditedDays(state), through: dropDay(for: now))
+        state.bestStreak = max(state.bestStreak, streaks.best)
+        state.lastLearnedDropDay = streaks.lastDay
+        state.currentStreak = streaks.current
     }
 
     private func mergeTombstones(_ lhs: [CloudListTombstone], _ rhs: [CloudListTombstone]) -> [CloudListTombstone] {

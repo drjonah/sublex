@@ -8,6 +8,9 @@ struct QueueState: Codable, Equatable {
     var skipped: [String] = []
     var currentID: String?
     var currentDropDay: Date?
+    // Gregorian date of `currentDropDay`. The stored midnight is a different
+    // date once the time zone changes. Missing on upgrades.
+    var currentDropDate: String?
     // Optional for compatibility with 1.0 progress. The engine backfills the best once.
     var missed: [String: Date]?
     var bestStreak: Int?

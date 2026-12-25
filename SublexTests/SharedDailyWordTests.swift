@@ -123,6 +123,24 @@ final class SharedDailyWordTests: XCTestCase {
         XCTAssertNotEqual(state.currentID, dayTwo)
     }
 
+    func testRolloverAppliesSyncedDaysAndResetsAtGaps() {
+        var engine = makeEngine()
+        var state = engine.seeded(words: catalog(), now: date(20))
+        engine.learn(&state, now: date(20))
+        state.learnedDays = ["2026-12-20", "2026-12-21", "2026-12-22", "2026-12-24"]
+
+        engine.rollover(&state, now: date(24))
+
+        XCTAssertTrue(state.isCurrentLearned)
+        XCTAssertEqual(state.bestStreak, 3)
+        XCTAssertEqual(state.streak, 1)
+        let missed = engine.sharedWordID(on: date(23))!
+        XCTAssertEqual(state.missed, [missed: date(23, hour: 7)])
+        let afterDrop = state
+        engine.rollover(&state, now: date(24, hour: 12))
+        XCTAssertEqual(state, afterDrop)
+    }
+
     func testRecurringWordNeedsNewDailyCredit() {
         var engine = makeEngine()
         var state = engine.seeded(words: [word("repeat")], now: date(20))
@@ -158,6 +176,88 @@ final class SharedDailyWordTests: XCTestCase {
         "definition":"d","example":"e","date":"12/25/2026","links":[{"title":"T","url":"https://x.com"}]}]
         """
         XCTAssertThrowsError(try WordFeed.decode(Data(invalid.utf8)))
+    }
+}
+
+final class TimeZoneStreakTests: XCTestCase {
+    private let words = WordFeed.bundled(in: Bundle(for: AppModel.self))
+
+    private func calendar(_ zone: String) -> Calendar {
+        var result = Calendar(identifier: .gregorian)
+        result.timeZone = TimeZone(identifier: zone)!
+        return result
+    }
+
+    private func date(_ zone: String, _ day: Int, _ hour: Int = 9) -> Date {
+        calendar(zone).date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour))!
+    }
+
+    /// Learns on 19, 20 and 21 December in one time zone.
+    private func threeDays(in zone: String) -> (engine: QueueEngine, state: QueueState) {
+        var engine = QueueEngine(calendar: calendar(zone))
+        var state = engine.seeded(words: words, now: date(zone, 19))
+        for day in 19...21 {
+            engine.rollover(&state, now: date(zone, day))
+            engine.learn(&state, now: date(zone, day))
+        }
+        XCTAssertEqual(state.streak, 3)
+        return (engine, state)
+    }
+
+    func testStreakContinuesTheDayAfterTravel() {
+        let trips = [
+            ("America/Los_Angeles", "America/New_York"), ("America/New_York", "America/Los_Angeles"),
+            ("America/Los_Angeles", "Asia/Tokyo"), ("Asia/Tokyo", "America/Los_Angeles")
+        ]
+        for (home, away) in trips {
+            for keepsDate in [true, false] {
+                // Files saved before this field existed can only be matched to the nearest midnight.
+                if !keepsDate, home == "Asia/Tokyo" || away == "Asia/Tokyo" { continue }
+                var (engine, state) = threeDays(in: home)
+                if !keepsDate { state.currentDropDate = nil }
+                engine.calendar = calendar(away)
+                engine.rollover(&state, now: date(away, 22))
+                XCTAssertEqual(state.streak, 3, "\(home) to \(away)")
+                XCTAssertFalse(state.isCurrentLearned, "\(home) to \(away)")
+                engine.learn(&state, now: date(away, 22))
+                XCTAssertEqual(state.streak, 4, "\(home) to \(away)")
+                XCTAssertEqual(state.learnedDays, ["2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22"])
+            }
+        }
+    }
+
+    func testMissedDayAfterTravelStillResetsStreak() {
+        var (engine, state) = threeDays(in: "America/New_York")
+        engine.calendar = calendar("America/Los_Angeles")
+        engine.rollover(&state, now: date("America/Los_Angeles", 23))
+        XCTAssertEqual(state.streak, 0)
+        XCTAssertEqual(state.bestStreak, 3)
+    }
+
+    func testCrossingTheDateLineKeepsCreditForTheNextLocalDrop() {
+        var (engine, state) = threeDays(in: "Asia/Tokyo")
+        let honolulu = "Pacific/Honolulu"
+        engine.calendar = calendar(honolulu)
+        engine.rollover(&state, now: date(honolulu, 20, 15))
+        XCTAssertEqual(state.currentID, engine.sharedWordID(on: date(honolulu, 20)))
+        XCTAssertTrue(state.isCurrentLearned)
+        XCTAssertEqual(state.streak, 2)
+        XCTAssertEqual(state.bestStreak, 3)
+
+        engine.rollover(&state, now: date(honolulu, 21, 7))
+        XCTAssertTrue(state.isCurrentLearned)
+        XCTAssertEqual(state.streak, 3)
+    }
+
+    func testSkippedWordStaysSkippedAfterTravel() {
+        let home = "America/Los_Angeles"
+        var engine = QueueEngine(calendar: calendar(home))
+        var state = engine.seeded(words: words, now: date(home, 21))
+        engine.skip(&state, now: date(home, 21))
+        let fallback = state.currentID
+        engine.calendar = calendar("America/New_York")
+        engine.rollover(&state, now: date("America/New_York", 21, 21))
+        XCTAssertEqual(state.currentID, fallback)
     }
 }
 

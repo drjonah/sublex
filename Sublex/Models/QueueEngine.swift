@@ -1,5 +1,11 @@
 import Foundation
 
+struct StreakSummary {
+    var current: Int
+    var best: Int
+    var lastDay: Date?
+}
+
 /// Pure queue logic. All time is injected so it is deterministic under test.
 struct QueueEngine {
     var calendar: Calendar = .current
@@ -49,6 +55,28 @@ struct QueueEngine {
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
+    /// Local midnight for a `YYYY-MM-DD` date in the current time zone.
+    private func dropDay(on value: String) -> Date? {
+        let parts = value.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        return civilCalendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+            .map(calendar.startOfDay(for:))
+    }
+
+    /// Streaks from credited dates, ignoring dates that have not dropped here yet.
+    func streaks(for days: Set<String>, through today: Date) -> StreakSummary {
+        var last: Date?
+        var run = 0
+        var best = 0
+        for day in days.compactMap(dropDay(on:)).sorted() where day <= today {
+            run = last.map { dayDiff($0, day) == 1 ? run + 1 : 1 } ?? 1
+            best = max(best, run)
+            last = day
+        }
+        let current = last.map { dayDiff($0, today) <= 1 ? run : 0 } ?? 0
+        return StreakSummary(current: current, best: best, lastDay: last)
+    }
+
     func sharedWordID(on day: Date, excluding: Set<String> = []) -> String? {
         if let pinned = pins[calendarDateString(for: day)], !excluding.contains(pinned) {
             return pinned
@@ -92,6 +120,7 @@ struct QueueEngine {
     private func assignShared(_ state: inout QueueState, on day: Date) {
         let skipped = state.skipDropDay == day ? state.skippedToday ?? [] : []
         state.currentID = sharedWordID(on: day, excluding: Set(skipped))
+        state.currentDropDate = calendarDateString(for: day)
         refreshUnseen(&state)
     }
 
@@ -141,10 +170,34 @@ struct QueueEngine {
         state.learnedDays = days
     }
 
+    /// Travel moves local midnight. Keep the assigned date and its credit, and
+    /// step back only when that date has not dropped in the new time zone.
+    private func adoptTimeZone(_ state: inout QueueState, today: Date) {
+        guard let current = state.currentDropDay else { return }
+        // Older files have no date. The nearest local midnight is the best estimate.
+        let assigned = state.currentDropDate.flatMap(dropDay(on:))
+            ?? calendar.startOfDay(for: current.addingTimeInterval(12 * 3600))
+        guard assigned != current else { return }
+        let day = min(assigned, today)
+        if state.skipDropDay == current, day == assigned {
+            state.skipDropDay = day
+        } else {
+            state.skippedToday = nil
+            state.skipDropDay = nil
+        }
+        let summary = streaks(for: state.learnedDays ?? [], through: day)
+        state.streak = summary.current
+        state.bestStreak = max(state.bestStreak ?? 0, summary.best)
+        state.lastLearnedDropDay = summary.lastDay
+        state.currentDropDay = day
+        assignShared(&state, on: day)
+    }
+
     func rollover(_ state: inout QueueState, now: Date) {
         restoreBestIfNeeded(&state)
         restoreLearnedDaysIfNeeded(&state)
         let today = dropDay(for: now)
+        adoptTimeZone(&state, today: today)
         guard let current = state.currentDropDay else {
             state.currentDropDay = today
             if state.currentID == nil { assignShared(&state, on: today) }
@@ -152,14 +205,21 @@ struct QueueEngine {
         }
         let elapsed = dayDiff(calendar.startOfDay(for: current), today)
         guard elapsed > 0 else { return }
-        if !state.isCurrentLearned || elapsed > 1 { state.streak = 0 }
-        // Record missed dates without rebuilding the entire queue for each one.
+        // A different device may have earned credit before this device's drop.
+        // Replay those credits at each boundary, including widget projections.
+        var day = calendar.startOfDay(for: current)
         for offset in 0..<elapsed {
-            guard let day = calendar.date(byAdding: .day, value: offset, to: current) else { continue }
-            let id = offset == 0 ? state.currentID : sharedWordID(on: day)
-            if let id, state.learned[id] == nil {
-                if state.missed == nil { state.missed = [:] }
-                state.missed?[id] = drop(on: day)
+            if state.lastLearnedDropDay != day {
+                state.streak = 0
+                let id = offset == 0 ? state.currentID : sharedWordID(on: day)
+                if let id, state.learned[id] == nil {
+                    if state.missed == nil { state.missed = [:] }
+                    state.missed?[id] = drop(on: day)
+                }
+            }
+            day = calendar.date(byAdding: .day, value: 1, to: day) ?? today
+            if state.learnedDays?.contains(calendarDateString(for: day)) == true {
+                credit(day, in: &state)
             }
         }
         state.skippedToday = nil
@@ -193,16 +253,20 @@ struct QueueEngine {
         restoreBestIfNeeded(&state)
         state.missed?.removeValue(forKey: id)
         if state.learned[id] == nil { state.learned[id] = now }
-        if let last = state.lastLearnedDropDay, dayDiff(last, today) == 1 {
-            state.streak += 1
-        } else if state.lastLearnedDropDay != today {
-            state.streak = 1
-        }
-        state.bestStreak = max(state.bestStreak ?? 0, state.streak)
-        state.lastLearnedDropDay = today
+        credit(today, in: &state)
         if state.learnedDays == nil { state.learnedDays = [] }
         state.learnedDays?.insert(calendarDateString(for: today))
         refreshUnseen(&state)
+    }
+
+    private func credit(_ day: Date, in state: inout QueueState) {
+        if let last = state.lastLearnedDropDay, dayDiff(last, day) == 1 {
+            state.streak += 1
+        } else if state.lastLearnedDropDay != day {
+            state.streak = 1
+        }
+        state.bestStreak = max(state.bestStreak ?? 0, state.streak)
+        state.lastLearnedDropDay = day
     }
 }
 
