@@ -22,7 +22,7 @@ Pronunciations use US English. Simple spelling puts the stressed syllable in cap
 
 Open `Sublex.xcodeproj` in Xcode 26 or later. The project definition lives in `project.yml`. After editing that file, regenerate with `xcodegen generate`.
 
-The marketing version is **1.2**. The current build number is **3**.
+The marketing version is **1.2**. The current build number is **4**.
 
 For a simulator check:
 
