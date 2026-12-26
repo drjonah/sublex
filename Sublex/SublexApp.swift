@@ -15,6 +15,7 @@ struct SublexApp: App {
             if DemoSeed.isActive {
                 isolated.seedTwoWeeksOfDemoHistory()
                 isolated.updateSettings { $0.appearance = DemoSeed.arguments.contains("-dark") ? .dark : .light }
+                if let theme = DemoSeed.theme { isolated.updateSettings { $0.theme = theme } }
                 if DemoSeed.arguments.contains("-ipa") { isolated.pronunciationStyle = .ipa }
             }
             _model = State(initialValue: isolated)

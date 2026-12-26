@@ -8,7 +8,7 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "1.2"
-    CURRENT_PROJECT_VERSION: "6"
+    CURRENT_PROJECT_VERSION: "7"
     TARGETED_DEVICE_FAMILY: "1"
 targets:
   Sublex:
@@ -56,6 +56,8 @@ targets:
       - path: Sublex/Models/SublexWordAttributes.swift
       - path: Sublex/Store/AppGroup.swift
       - path: Sublex/Store/WidgetSnapshotStore.swift
+      - path: Sublex/Theme/ColorTheme.swift
+      - path: Sublex/Views/WidgetWordView.swift
     entitlements:
       path: SublexWidget/SublexWidget.entitlements
       properties:

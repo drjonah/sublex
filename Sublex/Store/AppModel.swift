@@ -21,7 +21,6 @@ final class AppModel {
     private let sync: FeedSync?
     private let cloudSync: CloudSyncEngine?
     private let notifications: NotificationManager?
-    private var scheduledActivityDrop: Date?
     private let liveActivities: LiveActivitySyncing?
     private var shownActivityDays = Set<String>()
     private let gameCenter: GameCenterReporting?
@@ -247,6 +246,10 @@ final class AppModel {
         apply(next)
     }
 
+    var widgetPreview: WidgetSnapshot {
+        .make(word: today, isLearned: isLearned, display: settings.widgetDisplay, now: date)
+    }
+
     /// A control's two-way connection to one preference.
     func binding<Value>(_ setting: WritableKeyPath<AppSettings, Value>) -> Binding<Value> {
         Binding { self.settings[keyPath: setting] } set: { value in
@@ -260,15 +263,17 @@ final class AppModel {
 
     /// Whether today's word is on the Lock Screen right now.
     var isPinned: Bool {
-        guard settings.showsDynamicIsland, areLiveActivitiesEnabled, let day = state.currentDropDay else { return false }
+        guard settings.allowsPinning, areLiveActivitiesEnabled, let day = state.currentDropDay else { return false }
         return shownActivityDays.contains(engine.calendar.civilDateString(for: day))
     }
 
     func togglePin() {
-        let pin = !isPinned
-        updateSettings { $0.showsDynamicIsland = pin }
-        // Only an explicit pin brings back a word that was swiped away or timed out.
-        if pin { syncLiveActivity(pin: true) }
+        syncLiveActivity(isPinned ? .unpin : .pin)
+    }
+
+    func allowPinningAndPin() {
+        updateSettings { $0.allowsPinning = true }
+        syncLiveActivity(.pin)
     }
 
     #if DEBUG
@@ -297,15 +302,14 @@ final class AppModel {
             nextDrop = engine.nextDrop(after: date)
             if mutate({ engine.rollover(&$0, now: date) }) { return }
         }
-        if timingChanged || old.widgetDisplay != next.widgetDisplay {
+        if timingChanged || old.widgetDisplay != next.widgetDisplay || old.theme != next.theme ||
+            old.appearance != next.appearance {
             updateTimeline()
         } else if old.nudgeIntensity != next.nudgeIntensity || old.remindersEnabled != next.remindersEnabled ||
                     old.quietHours != next.quietHours {
             syncNotifications()
         }
-        if old.dynamicIslandEnabled != next.dynamicIslandEnabled {
-            syncLiveActivity(pin: next.showsDynamicIsland)
-        }
+        if old.allowsPinning != next.allowsPinning { syncLiveActivity() }
     }
 
     @discardableResult
@@ -351,7 +355,12 @@ final class AppModel {
     }
 
     private func updateTimeline() {
-        timeline = engine.timeline(state: state, words: words, display: settings.widgetDisplay, now: clock())
+        timeline = engine.timeline(state: state, words: words, display: settings.widgetDisplay, now: clock()).map {
+            var snapshot = $0
+            snapshot.theme = settings.theme
+            snapshot.appearance = settings.appearance
+            return snapshot
+        }
         if widgetStore.save(timeline), notifications != nil {
             WidgetCenter.shared.reloadAllTimelines()
         }
@@ -359,36 +368,15 @@ final class AppModel {
     }
 
     func syncNotifications() {
-        rescheduleReminders()
+        notifications?.reschedule(timeline: timeline, settings: settings, now: clock())
         syncLiveActivity()
     }
 
-    private func rescheduleReminders() {
-        notifications?.reschedule(timeline: timeline, settings: settings, now: clock(), excluding: scheduledActivityDrop)
-    }
-
-    private func syncLiveActivity(pin: Bool = false) {
+    private func syncLiveActivity(_ change: PinChange = .none) {
         guard !loadFailed, let liveActivities, let day = state.currentDropDay else { return }
-        // A scheduled activity always alerts. Never bypass the user's reminder preferences.
-        let canAlert = settings.remindersEnabled == true &&
-            state.learnedDays?.contains(engine.calendar.civilDateString(for: nextDrop)) != true &&
-            !NudgeScheduler.isInQuietHours(nextDrop, quietHours: settings.quietHours, calendar: engine.calendar) &&
-            !engine.calendar.isDate(day, inSameDayAs: nextDrop)
-        let upcoming = canAlert ? engine.sharedWordID(on: nextDrop).flatMap { words[$0] } : nil
-        let request = LiveActivityRequest(
-            preferenceEnabled: settings.showsDynamicIsland,
-            word: today,
-            isLearned: isLearned,
-            date: day,
-            nextDrop: nextDrop,
-            upcomingWord: upcoming,
-            followingDrop: engine.nextDrop(after: nextDrop)
-        )
-        liveActivities.sync(request, pin: pin) { [weak self] scheduled in
-            guard let self, self.scheduledActivityDrop != scheduled else { return }
-            self.scheduledActivityDrop = scheduled
-            self.rescheduleReminders()
-        }
+        liveActivities.sync(LiveActivityRequest(pinningAllowed: settings.allowsPinning, change: change, word: today,
+                                                isLearned: isLearned, date: day, nextDrop: nextDrop,
+                                                theme: settings.theme))
     }
 }
 

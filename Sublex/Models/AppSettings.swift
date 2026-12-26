@@ -15,6 +15,8 @@ enum NudgeIntensity: String, Codable, CaseIterable, Identifiable {
 /// Persisted local preferences.
 struct AppSettings: Codable, Equatable {
     var appearance: AppearanceMode = .system
+    /// Missing on upgrades. Treat `nil` as Mono.
+    var colorTheme: ColorTheme?
     var pronunciationStyle: PronunciationStyle?
     var dropHour: Int = 7
     var dropMinute: Int = 0
@@ -26,8 +28,8 @@ struct AppSettings: Codable, Equatable {
     var quietEndHour: Int = 7
     var quietEndMinute: Int = 0
     var widgetDisplay: WidgetDisplay = .wordAndDefinition
-    /// Missing on upgrades. Treat `nil` as On.
-    var dynamicIslandEnabled: Bool?
+    /// Missing on upgrades. Treat `nil` as On. Replaces `dynamicIslandEnabled`, which unpinning a word also turned off.
+    var pinningEnabled: Bool?
 
     static let `default` = AppSettings()
 
@@ -54,9 +56,14 @@ struct AppSettings: Codable, Equatable {
         QuietHours(startHour: quietStartHour, startMinute: quietStartMinute, endHour: quietEndHour, endMinute: quietEndMinute)
     }
 
-    var showsDynamicIsland: Bool {
-        get { dynamicIslandEnabled ?? true }
-        set { dynamicIslandEnabled = newValue }
+    var allowsPinning: Bool {
+        get { pinningEnabled ?? true }
+        set { pinningEnabled = newValue }
+    }
+
+    var theme: ColorTheme {
+        get { colorTheme ?? .mono }
+        set { colorTheme = newValue }
     }
 
     private static func time(hour: Int, minute: Int) -> Date {
@@ -68,5 +75,3 @@ struct AppSettings: Codable, Equatable {
         return (calendar.component(.hour, from: date), calendar.component(.minute, from: date))
     }
 }
-
-extension AppearanceMode: Codable {}

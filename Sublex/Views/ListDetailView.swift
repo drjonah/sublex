@@ -4,6 +4,7 @@ struct ListDetailView: View {
     let model: AppModel
     let listID: UUID
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.palette) private var palette
     @State private var query = ""
     @State private var searching = false
     @State private var showRename = false
@@ -17,10 +18,12 @@ struct ListDetailView: View {
                 NavigationLink(value: word) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(word.word).font(.system(.title2, design: .serif))
-                        Text(word.definition).font(.subheadline).foregroundStyle(.secondary)
+                        Text(word.definition).font(.subheadline).foregroundStyle(palette.secondary)
                     }
                     .padding(.vertical, 6)
                 }
+                .listRowBackground(palette.background)
+                .listRowSeparatorTint(palette.line)
                 .swipeActions(allowsFullSwipe: false) {
                     Button("Remove", role: .destructive) { model.removeWord(word.id, from: listID) }
                 }
@@ -29,11 +32,13 @@ struct ListDetailView: View {
                 }
             }
             .listStyle(.plain)
+            .listBackground(palette.background)
             .overlay {
                 if words.isEmpty {
                     if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         ContentUnavailableView("No saved words", systemImage: "bookmark",
-                                               description: Text("Use the bookmark on a word to add it here."))
+                                               description: Text("Use the bookmark on a word to add it here.")
+                                                   .foregroundStyle(palette.secondary))
                     } else {
                         ContentUnavailableView.search(text: query)
                     }

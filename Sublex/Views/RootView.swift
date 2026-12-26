@@ -6,8 +6,22 @@ struct RootView: View {
     @Bindable var model: AppModel
     let notifications: NotificationManager
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var colorScheme
     @State private var tab: AppTab = DemoSeed.isActive && !DemoSeed.wantsToday ? .archive : .today
     @State private var showReview = DemoSeed.wantsReview
+
+    /// The iPhone's own setting. An always dark theme overrides `colorScheme` and the scene's traits, but not the screen's.
+    /// Read again whenever `scenePhase` or the theme changes.
+    private var phoneIsDark: Bool {
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        return (scene?.screen.traitCollection ?? .current).userInterfaceStyle == .dark
+    }
+
+    private var palette: Palette {
+        let theme = model.settings.theme
+        let systemIsDark = theme.isAlwaysDark ? phoneIsDark : colorScheme == .dark
+        return theme.palette(dark: model.settings.appearance.isDark(system: systemIsDark))
+    }
 
     var body: some View {
         TabView(selection: $tab) {
@@ -20,9 +34,9 @@ struct RootView: View {
             .tabItem { Label("Archive", systemImage: "archivebox") }
             .tag(AppTab.archive)
         }
-        .tint(SublexTheme.foreground)
-        .preferredColorScheme(model.settings.appearance.colorScheme)
-        .fullScreenCover(isPresented: $showReview) { ReviewView(model: model).tint(SublexTheme.foreground) }
+        .fullScreenCover(isPresented: $showReview) { ReviewView(model: model) }
+        .themed(palette)
+        .preferredColorScheme(model.settings.theme.colorScheme(for: model.settings.appearance))
         .alert("Couldn’t save changes", isPresented: $model.saveFailed) {
             Button("Retry") { model.retrySaving() }
             Button("Cancel", role: .cancel) {}

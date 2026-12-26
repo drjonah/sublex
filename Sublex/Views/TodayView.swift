@@ -5,7 +5,9 @@ struct TodayView: View {
     @State private var showStreak = false
     @State private var showBookmark = false
     @State private var showPinHelp = false
+    @State private var showPinningOff = false
     @Environment(\.openURL) private var openURL
+    @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -20,7 +22,8 @@ struct TodayView: View {
                             .transition(.opacity)
                     } else {
                         ContentUnavailableView("You’re all caught up", systemImage: "checkmark",
-                                               description: Text("Explore your learned words in Archive."))
+                                               description: Text("Explore your learned words in Archive.")
+                                                   .foregroundStyle(palette.secondary))
                     }
                     Spacer(minLength: 0)
                     learnButton
@@ -31,7 +34,7 @@ struct TodayView: View {
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .background(SublexTheme.background)
+        .background(palette.background)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: model.today?.id)
         .sensoryFeedback(.success, trigger: model.isLearned) { !$0 && $1 }
         .sheet(isPresented: $showBookmark) {
@@ -44,6 +47,22 @@ struct TodayView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("Allow Live Activities for Sublex in iOS Settings to pin words to the Lock Screen and Dynamic Island.")
+        }
+        .alert("Pinning is off", isPresented: $showPinningOff) {
+            Button("Turn On and Pin") { model.allowPinningAndPin() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Turn it on to show this word on your Lock Screen and in the Dynamic Island.")
+        }
+    }
+
+    private func tapPin() {
+        if !model.areLiveActivitiesEnabled {
+            showPinHelp = true
+        } else if !model.settings.allowsPinning {
+            showPinningOff = true
+        } else {
+            model.togglePin()
         }
     }
 
@@ -59,7 +78,7 @@ struct TodayView: View {
                 actions
             }
         }
-        .foregroundStyle(.secondary)
+        .foregroundStyle(palette.secondary)
         .buttonStyle(.plain)
     }
 
@@ -94,7 +113,7 @@ struct TodayView: View {
                     LabeledContent("Current", value: model.streak.counted("day"))
                     LabeledContent("Best", value: model.bestStreak.counted("day"))
                 }
-                .foregroundStyle(.primary)
+                .themed(palette)
                 .monospacedDigit()
                 .frame(minWidth: 190)
                 .padding(22)
@@ -104,11 +123,10 @@ struct TodayView: View {
     }
 
     private var pinButton: some View {
-        Button {
-            if model.areLiveActivitiesEnabled { model.togglePin() } else { showPinHelp = true }
-        } label: {
+        Button(action: tapPin) {
             icon(model.isPinned ? "pin.fill" : "pin")
         }
+        .foregroundStyle(model.isPinned ? palette.accent : palette.secondary)
         .accessibilityLabel("Pin word")
         .accessibilityValue(model.isPinned ? "On" : "Off")
         .accessibilityAddTraits(.isToggle)
@@ -133,7 +151,7 @@ struct TodayView: View {
                     }
                 }
                 .font(.headline)
-                .foregroundStyle(model.isLearned ? SublexTheme.foreground : SublexTheme.background)
+                .foregroundStyle(model.isLearned ? palette.foreground : palette.onAccent)
                 .frame(maxWidth: .infinity, minHeight: 28)
             }
             .buttonStyle(.borderedProminent)
@@ -202,13 +220,14 @@ struct WordTitle: View {
 struct PhoneticLine: View {
     let word: Word
     let style: PronunciationStyle
+    @Environment(\.palette) private var palette
     @Environment(\.multilineTextAlignment) private var alignment
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 pronunciation
-                Text("·").foregroundStyle(.secondary).accessibilityHidden(true)
+                Text("·").foregroundStyle(palette.secondary).accessibilityHidden(true)
                 tag
             }
             .fixedSize(horizontal: true, vertical: false)
@@ -228,6 +247,6 @@ struct PhoneticLine: View {
     }
 
     private var tag: some View {
-        Text(word.tag).italic(!word.isCulture).font(.body).foregroundStyle(.secondary)
+        Text(word.tag).italic(!word.isCulture).font(.body).foregroundStyle(palette.secondary)
     }
 }

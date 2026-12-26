@@ -7,6 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		231F80BD8BC43E0B2B40855A /* ThemeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E585C7FDE88273F36AA3D841 /* ThemeTests.swift */; };
+		F786FC0896CFCDF8E71A835E /* ThemeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5842CA0AC97211644D74093C /* ThemeView.swift */; };
+		729F986C8C4B3018E7480F6D /* WidgetWordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28BBB776E720541E5E38B8AE /* WidgetWordView.swift */; };
+		FAB4F63B6CCF75CB804C4663 /* WidgetWordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28BBB776E720541E5E38B8AE /* WidgetWordView.swift */; };
+		B36C1ABA07CB4CA366695F36 /* ColorTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92FC82EBBE514D969BE0C4FD /* ColorTheme.swift */; };
+		E3FB7EC0574699E4B77DCB2E /* ColorTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92FC82EBBE514D969BE0C4FD /* ColorTheme.swift */; };
 		0391DAFFA19E1F8BFB42A208 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D0FC1E1C67CEC9E728B9940 /* Theme.swift */; };
 		03D667DEE219ACAE60BC5671 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5552DA7F63490A5AFF2409C /* SettingsView.swift */; };
 		0AB2A611CFE58A6E807F5D81 /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5B16EFFC1FC3A9044F53152 /* NotificationManager.swift */; };
@@ -102,6 +108,7 @@
 
 /* Begin PBXFileReference section */
 		00B37603B60A548BB2915B3A /* DemoSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoSeed.swift; sourceTree = "<group>"; };
+		92FC82EBBE514D969BE0C4FD /* ColorTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorTheme.swift; sourceTree = "<group>"; };
 		0D0FC1E1C67CEC9E728B9940 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		0F1DACD6B6BB9BFE2C9A9EBB /* Sublex.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Sublex.entitlements; sourceTree = "<group>"; };
 		0F4798DD0E329A4CEE2F6986 /* AllListsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AllListsView.swift; sourceTree = "<group>"; };
@@ -144,6 +151,8 @@
 		9B182953C56720EB87EF319F /* HistoryBank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryBank.swift; sourceTree = "<group>"; };
 		9BC2756FFE4C50773FA0D08B /* SublexWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SublexWidgetBundle.swift; sourceTree = "<group>"; };
 		A2E0F5C996E9A8EF8F9F0388 /* CloudStateMergerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudStateMergerTests.swift; sourceTree = "<group>"; };
+		28BBB776E720541E5E38B8AE /* WidgetWordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetWordView.swift; sourceTree = "<group>"; };
+		5842CA0AC97211644D74093C /* ThemeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeView.swift; sourceTree = "<group>"; };
 		A5552DA7F63490A5AFF2409C /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		A5B16EFFC1FC3A9044F53152 /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
 		AD67A8E1C5F2E63722C5C194 /* M3Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = M3Tests.swift; sourceTree = "<group>"; };
@@ -154,6 +163,7 @@
 		D1B707D310D46F9FCC97A51C /* ListCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListCatalog.swift; sourceTree = "<group>"; };
 		DBCF31F8E2AB0EAC74F4C02C /* Sublex.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Sublex.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E1562D05170DE1B0DC58A7FC /* SublexWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SublexWidget.entitlements; sourceTree = "<group>"; };
+		E585C7FDE88273F36AA3D841 /* ThemeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeTests.swift; sourceTree = "<group>"; };
 		E5B47AD284DA59039D8B7358 /* M4Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = M4Tests.swift; sourceTree = "<group>"; };
 		EB8B374AB12E8803D957CEEA /* CloudKitClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudKitClient.swift; sourceTree = "<group>"; };
 		F483237B6EC68030FB1C216B /* LiveActivityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityTests.swift; sourceTree = "<group>"; };
@@ -180,6 +190,7 @@
 				F483237B6EC68030FB1C216B /* LiveActivityTests.swift */,
 				67F921306A5E78D796CB0BB7 /* M2Tests.swift */,
 				AD67A8E1C5F2E63722C5C194 /* M3Tests.swift */,
+				E585C7FDE88273F36AA3D841 /* ThemeTests.swift */,
 				E5B47AD284DA59039D8B7358 /* M4Tests.swift */,
 				25938590B1AE3A317A2287A6 /* SharedDailyWordTests.swift */,
 				765B616F9CCB05CE9F0D9FF5 /* SublexTests.swift */,
@@ -224,6 +235,8 @@
 				79B6B3A727EEFD11A8E7DD2C /* ListDetailView.swift */,
 				164B683BAABAF6DE2FB8F7EA /* ReviewView.swift */,
 				41F5C5A5076A397E92B048B1 /* RootView.swift */,
+				28BBB776E720541E5E38B8AE /* WidgetWordView.swift */,
+				5842CA0AC97211644D74093C /* ThemeView.swift */,
 				A5552DA7F63490A5AFF2409C /* SettingsView.swift */,
 				982C473F936A747DABD37C80 /* TodayView.swift */,
 				1DC3328A7456B69FB8496395 /* WordDetailView.swift */,
@@ -308,6 +321,7 @@
 		C98E4D37EA0032A0F6ACB427 /* Theme */ = {
 			isa = PBXGroup;
 			children = (
+				92FC82EBBE514D969BE0C4FD /* ColorTheme.swift */,
 				0D0FC1E1C67CEC9E728B9940 /* Theme.swift */,
 			);
 			path = Theme;
@@ -446,6 +460,8 @@
 				97B49C84BFEDE235B645E4E9 /* SublexWidget.swift in Sources */,
 				FDC586CAE3C0E6D7F8F007ED /* SublexWidgetBundle.swift in Sources */,
 				44483D8EEBFB2C72F63AC469 /* SublexWordAttributes.swift in Sources */,
+				B36C1ABA07CB4CA366695F36 /* ColorTheme.swift in Sources */,
+				729F986C8C4B3018E7480F6D /* WidgetWordView.swift in Sources */,
 				96B4EF7663BEBF88FE5EBE8E /* WidgetSnapshot.swift in Sources */,
 				39BF7D9B53DD4837C5620D85 /* WidgetSnapshotStore.swift in Sources */,
 				5C21ADAEC75A1D96DD66B9F8 /* Word.swift in Sources */,
@@ -489,6 +505,9 @@
 				43B28068D0EFF819495FABF0 /* SublexWordAttributes.swift in Sources */,
 				0391DAFFA19E1F8BFB42A208 /* Theme.swift in Sources */,
 				6B7F887FADD72BE2CE23A567 /* TodayView.swift in Sources */,
+				E3FB7EC0574699E4B77DCB2E /* ColorTheme.swift in Sources */,
+				FAB4F63B6CCF75CB804C4663 /* WidgetWordView.swift in Sources */,
+				F786FC0896CFCDF8E71A835E /* ThemeView.swift in Sources */,
 				4FC1FF8DDD1CA077B4D9D58B /* WidgetSnapshot.swift in Sources */,
 				1B48F14C1616003E169593E1 /* WidgetSnapshotStore.swift in Sources */,
 				4CB3B95279B3CA179D2104F7 /* Word.swift in Sources */,
@@ -507,6 +526,7 @@
 				9C503FCBBCFD429CDFCBDF5E /* LiveActivityTests.swift in Sources */,
 				6782C8B870A4DC0A0C9E95A8 /* M2Tests.swift in Sources */,
 				A1894E4678CD0328D0C63EF3 /* M3Tests.swift in Sources */,
+				231F80BD8BC43E0B2B40855A /* ThemeTests.swift in Sources */,
 				A31763424AEDA3C3EDD9F230 /* M4Tests.swift in Sources */,
 				E904A7D4D6E8658C45427976 /* SharedDailyWordTests.swift in Sources */,
 				8CD32FB107A381ECF61A4289 /* SublexTests.swift in Sources */,
@@ -597,7 +617,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -704,7 +724,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;

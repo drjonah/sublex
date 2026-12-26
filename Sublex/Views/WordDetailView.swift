@@ -3,11 +3,12 @@ import SwiftUI
 struct WordDetailView: View {
     let model: AppModel
     let word: Word
+    @Environment(\.palette) private var palette
     @State private var showBookmark = false
 
     var body: some View {
         ZStack {
-            SublexTheme.background.ignoresSafeArea()
+            palette.background.ignoresSafeArea()
             ScrollView {
                 WordCard(word: word, style: model.pronunciationStyle, compact: true)
                     .padding(SublexTheme.margin)

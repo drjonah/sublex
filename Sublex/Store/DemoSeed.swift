@@ -14,6 +14,10 @@ enum DemoSeed {
     static var wantsArchiveSearch: Bool { arguments.contains("-screenshotArchiveSearch") }
     static var wantsReview: Bool { arguments.contains("-screenshotReview") }
     static var wantsSettings: Bool { arguments.contains("-screenshotSettings") }
+    /// `-theme paper`
+    static var theme: ColorTheme? {
+        arguments.firstIndex(of: "-theme").flatMap { arguments.dropFirst($0 + 1).first }.flatMap(ColorTheme.init(rawValue:))
+    }
     static var isActive: Bool {
         wantsToday || wantsArchive || wantsArchiveSearch || wantsReview || wantsSettings
     }
