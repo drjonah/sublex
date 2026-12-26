@@ -3,6 +3,7 @@ import SwiftUI
 struct ReviewView: View {
     let model: AppModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .largeTitle) private var wordSize = 52.0
     @State private var session: ReviewSession
@@ -25,7 +26,6 @@ struct ReviewView: View {
                     completion
                 } else if let id = session.currentID, let word = model.words[id] {
                     ProgressView(value: session.progress)
-                        .tint(SublexTheme.foreground)
                         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: session.progress)
                     GeometryReader { geometry in
                         SwipeCard(size: geometry.size, revealed: session.revealed, reveal: reveal, grade: grade) {
@@ -57,7 +57,7 @@ struct ReviewView: View {
             .padding(.top, 12)
             .padding(.bottom, 22)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
+            .background(palette.grouped.ignoresSafeArea())
             .navigationTitle(session.isComplete || session.isEmpty ? "Flashcards" : session.progressLabel)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -66,7 +66,7 @@ struct ReviewView: View {
                 }
             }
         }
-        .tint(SublexTheme.foreground)
+        .themed(palette)
     }
 
     private func card(_ word: Word) -> some View {
@@ -125,6 +125,7 @@ private struct SwipeCard<Content: View>: View {
     let grade: (FlashcardAnswer) -> Void
     @ViewBuilder let content: Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.palette) private var palette
     @GestureState private var drag: FlashcardDrag?
     /// `drag` can reset before the gesture's end handler runs, so keep the last value here.
     @State private var last = LastDrag()
@@ -200,7 +201,7 @@ private struct SwipeCard<Content: View>: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .modifier(HiddenScrollEdges())
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 30))
+        .background(palette.card, in: .rect(cornerRadius: 30))
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: revealed)
     }
 

@@ -246,6 +246,10 @@ final class AppModel {
         apply(next)
     }
 
+    var widgetPreview: WidgetSnapshot {
+        .make(word: today, isLearned: isLearned, display: settings.widgetDisplay, now: date)
+    }
+
     /// A control's two-way connection to one preference.
     func binding<Value>(_ setting: WritableKeyPath<AppSettings, Value>) -> Binding<Value> {
         Binding { self.settings[keyPath: setting] } set: { value in
@@ -298,7 +302,8 @@ final class AppModel {
             nextDrop = engine.nextDrop(after: date)
             if mutate({ engine.rollover(&$0, now: date) }) { return }
         }
-        if timingChanged || old.widgetDisplay != next.widgetDisplay {
+        if timingChanged || old.widgetDisplay != next.widgetDisplay || old.theme != next.theme ||
+            old.appearance != next.appearance {
             updateTimeline()
         } else if old.nudgeIntensity != next.nudgeIntensity || old.remindersEnabled != next.remindersEnabled ||
                     old.quietHours != next.quietHours {
@@ -350,7 +355,12 @@ final class AppModel {
     }
 
     private func updateTimeline() {
-        timeline = engine.timeline(state: state, words: words, display: settings.widgetDisplay, now: clock())
+        timeline = engine.timeline(state: state, words: words, display: settings.widgetDisplay, now: clock()).map {
+            var snapshot = $0
+            snapshot.theme = settings.theme
+            snapshot.appearance = settings.appearance
+            return snapshot
+        }
         if widgetStore.save(timeline), notifications != nil {
             WidgetCenter.shared.reloadAllTimelines()
         }
@@ -365,7 +375,8 @@ final class AppModel {
     private func syncLiveActivity(_ change: PinChange = .none) {
         guard !loadFailed, let liveActivities, let day = state.currentDropDay else { return }
         liveActivities.sync(LiveActivityRequest(pinningAllowed: settings.allowsPinning, change: change, word: today,
-                                                isLearned: isLearned, date: day, nextDrop: nextDrop))
+                                                isLearned: isLearned, date: day, nextDrop: nextDrop,
+                                                theme: settings.theme))
     }
 }
 

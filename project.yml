@@ -56,6 +56,8 @@ targets:
       - path: Sublex/Models/SublexWordAttributes.swift
       - path: Sublex/Store/AppGroup.swift
       - path: Sublex/Store/WidgetSnapshotStore.swift
+      - path: Sublex/Theme/ColorTheme.swift
+      - path: Sublex/Views/WidgetWordView.swift
     entitlements:
       path: SublexWidget/SublexWidget.entitlements
       properties:

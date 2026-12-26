@@ -4,6 +4,7 @@ struct SettingsView: View {
     @Bindable var model: AppModel
     @ObservedObject var notifications: NotificationManager
     @Environment(\.openURL) private var openURL
+    @Environment(\.palette) private var palette
     @Environment(\.scenePhase) private var scenePhase
     @State private var canPin = true
     @State private var requesting = false
@@ -16,81 +17,88 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section("Daily word") {
-                DatePicker("Daily time", selection: model.binding(\.dropTimeDate), displayedComponents: .hourAndMinute)
-                if notifications.authorizationStatus == .denied {
-                    Button("Allow notifications in Settings") {
-                        if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+            Group {
+                Section("Daily word") {
+                    DatePicker("Daily time", selection: model.binding(\.dropTimeDate), displayedComponents: .hourAndMinute)
+                    if notifications.authorizationStatus == .denied {
+                        Button("Allow notifications in Settings") {
+                            if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+                        }
+                    } else {
+                        Toggle("Notifications", isOn: Binding(get: { remindersOn }, set: toggleNotifications))
+                            .tint(palette.track)
+                            .disabled(requesting)
                     }
-                } else {
-                    Toggle("Notifications", isOn: Binding(get: { remindersOn }, set: toggleNotifications))
-                        .tint(SublexTheme.switchTint)
-                        .disabled(requesting)
+                    if remindersOn {
+                        Picker("Frequency", selection: model.binding(\.nudgeIntensity)) {
+                            ForEach(NudgeIntensity.allCases) { Text($0.title).tag($0) }
+                        }
+                        NavigationLink {
+                            QuietHoursView(model: model)
+                        } label: {
+                            LabeledContent("Quiet hours", value: quietLabel)
+                        }
+                    }
                 }
-                if remindersOn {
-                    Picker("Frequency", selection: model.binding(\.nudgeIntensity)) {
-                        ForEach(NudgeIntensity.allCases) { Text($0.title).tag($0) }
+                Section {
+                    if canPin {
+                        Toggle("Pin words", isOn: model.binding(\.allowsPinning))
+                            .tint(palette.track)
+                    } else {
+                        Button("Allow Live Activities in Settings") {
+                            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                        }
                     }
+                } header: {
+                    Text("Lock Screen")
+                } footer: {
+                    Text(canPin
+                        ? "Tap the pin on Today to show the word on your Lock Screen and in the Dynamic Island."
+                        : "Live Activities are off for Sublex in iOS Settings, so words can’t be pinned.")
+                }
+                Section("Appearance") {
                     NavigationLink {
-                        QuietHoursView(model: model)
+                        ThemeView(model: model)
                     } label: {
-                        LabeledContent("Quiet hours", value: quietLabel)
+                        LabeledContent("Theme", value: model.settings.theme.title)
+                    }
+                    Picker("Pronunciation", selection: $model.pronunciationStyle) {
+                        Text("Simple").tag(PronunciationStyle.simple)
+                        Text("IPA").tag(PronunciationStyle.ipa)
+                    }
+                    Toggle("Show definition on widget", isOn: Binding(
+                        get: { model.settings.widgetDisplay == .wordAndDefinition },
+                        set: { shown in model.updateSettings { $0.widgetDisplay = shown ? .wordAndDefinition : .wordOnly } }
+                    ))
+                    .tint(palette.track)
+                }
+                Section {
+                    Button(action: openAchievements) {
+                        LabeledContent("Achievements") {
+                            if !model.isGameCenterAuthenticated { Text("Signed out") }
+                        }
+                        .foregroundStyle(palette.foreground, palette.secondary)
+                    }
+                    LabeledContent("iCloud Sync", value: model.cloudSyncStatus.label)
+                } header: {
+                    Text("Progress")
+                } footer: {
+                    if model.cloudSyncStatus == .unavailable {
+                        Text("Check that you’re signed in to iCloud. Sublex tries again each time you open it.")
                     }
                 }
-            }
-            Section {
-                if canPin {
-                    Toggle("Pin words", isOn: model.binding(\.allowsPinning))
-                        .tint(SublexTheme.switchTint)
-                } else {
-                    Button("Allow Live Activities in Settings") {
-                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                    }
-                }
-            } header: {
-                Text("Lock Screen")
-            } footer: {
-                Text(canPin
-                    ? "Tap the pin on Today to show the word on your Lock Screen and in the Dynamic Island."
-                    : "Live Activities are off for Sublex in iOS Settings, so words can’t be pinned.")
-            }
-            Section("Appearance") {
-                Picker("Theme", selection: model.binding(\.appearance)) {
-                    ForEach(AppearanceMode.allCases) { Text($0.rawValue.capitalized).tag($0) }
-                }
-                Picker("Pronunciation", selection: $model.pronunciationStyle) {
-                    Text("Simple").tag(PronunciationStyle.simple)
-                    Text("IPA").tag(PronunciationStyle.ipa)
-                }
-                Toggle("Show definition on widget", isOn: Binding(
-                    get: { model.settings.widgetDisplay == .wordAndDefinition },
-                    set: { shown in model.updateSettings { $0.widgetDisplay = shown ? .wordAndDefinition : .wordOnly } }
-                ))
-                .tint(SublexTheme.switchTint)
-            }
-            Section {
-                Button(action: openAchievements) {
-                    LabeledContent("Achievements") {
-                        if !model.isGameCenterAuthenticated { Text("Signed out") }
-                    }
-                }
-                LabeledContent("iCloud Sync", value: model.cloudSyncStatus.label)
-            } header: {
-                Text("Progress")
-            } footer: {
-                if model.cloudSyncStatus == .unavailable {
-                    Text("Check that you’re signed in to iCloud. Sublex tries again each time you open it.")
+                Section {
+                    Link("Privacy Policy", destination: URL(string: "https://drjonah.github.io/sublex/privacy.html")!)
+                    Link("GitHub", destination: URL(string: "https://github.com/drjonah/sublex")!)
+                } header: {
+                    Text("About")
+                } footer: {
+                    Text(AppVersion.label()).frame(maxWidth: .infinity).padding(.top, 20)
                 }
             }
-            Section {
-                Link("Privacy Policy", destination: URL(string: "https://drjonah.github.io/sublex/privacy.html")!)
-                Link("GitHub", destination: URL(string: "https://github.com/drjonah/sublex")!)
-            } header: {
-                Text("About")
-            } footer: {
-                Text(AppVersion.label()).frame(maxWidth: .infinity).padding(.top, 20)
-            }
+            .cardRows(palette)
         }
+        .listBackground(palette.grouped)
         .navigationTitle("Settings")
         .onChange(of: scenePhase, initial: true) { canPin = model.areLiveActivitiesEnabled }
         .navigationBarTitleDisplayMode(.inline)
@@ -140,6 +148,8 @@ struct SettingsView: View {
 
 private struct QuietHoursView: View {
     let model: AppModel
+    @Environment(\.palette) private var palette
+
     var body: some View {
         Form {
             Section {
@@ -148,7 +158,9 @@ private struct QuietHoursView: View {
             } footer: {
                 Text("Reminders are silent during these hours. Set both times to the same value to turn quiet hours off.")
             }
+            .cardRows(palette)
         }
+        .listBackground(palette.grouped)
         .navigationTitle("Quiet hours")
         .navigationBarTitleDisplayMode(.inline)
     }

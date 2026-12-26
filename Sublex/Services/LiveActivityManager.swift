@@ -15,11 +15,12 @@ struct LiveActivityRequest: Equatable {
     var isLearned: Bool
     var date: Date
     var nextDrop: Date
+    var theme = ColorTheme.mono
 
     /// What a pinned word shows, or `nil` if nothing may stay pinned. A word stays after it is learned.
     func content(activitiesEnabled: Bool, calendar: Calendar = .current) -> SublexWordAttributes.ContentState? {
         guard pinningAllowed, activitiesEnabled, change != .unpin, let word else { return nil }
-        return .make(word: word, isLearned: isLearned, date: date, calendar: calendar)
+        return .make(word: word, isLearned: isLearned, date: date, theme: theme, calendar: calendar)
     }
 }
 

@@ -46,51 +46,14 @@ struct SublexWidgetView: View {
     var entry: SublexEntry
     @Environment(\.widgetFamily) private var family
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.showsWidgetContainerBackground) private var showsBackground
 
     var body: some View {
-        let snapshot = entry.snapshot
-        VStack(alignment: .leading, spacing: family == .systemSmall ? 6 : 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("TODAY'S WORD")
-                    .font(.system(size: 11, weight: .medium))
-                    .tracking(1.1)
-                    .foregroundStyle(secondary)
-                Spacer(minLength: 8)
-                if !snapshot.isLearned {
-                    Circle()
-                        .fill(secondary.opacity(0.55))
-                        .frame(width: 8, height: 8)
-                        .accessibilityLabel("Unlearned")
-                }
-            }
-            Text(snapshot.word)
-                .font(.system(size: family == .systemSmall ? 28 : 40, weight: .regular, design: .serif))
-                .minimumScaleFactor(0.5)
-                .lineLimit(1)
-                .foregroundStyle(foreground)
-            if !snapshot.partOfSpeech.isEmpty {
-                Text(snapshot.partOfSpeech)
-                    .font(.system(size: family == .systemSmall ? 12 : 14, design: .serif))
-                    .italic(snapshot.partOfSpeech != "CULTURE")
-                    .tracking(snapshot.partOfSpeech == "CULTURE" ? 1.2 : 0)
-                    .foregroundStyle(secondary)
-            }
-            if snapshot.showsDefinition {
-                Text(snapshot.definition)
-                    .font(.system(size: family == .systemSmall ? 12 : 16))
-                    .foregroundStyle(foreground)
-                    .lineLimit(family == .systemSmall ? 3 : 4)
-            }
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .containerBackground(for: .widget) { background }
-        .widgetURL(URL(string: "sublex://today"))
+        let palette = entry.snapshot.palette(systemIsDark: colorScheme == .dark, showsBackground: showsBackground)
+        WidgetWordView(snapshot: entry.snapshot, palette: palette, isSmall: family == .systemSmall)
+            .containerBackground(for: .widget) { palette.background }
+            .widgetURL(URL(string: "sublex://today"))
     }
-
-    private var background: Color { colorScheme == .dark ? .black : .white }
-    private var foreground: Color { colorScheme == .dark ? .white : .black }
-    private var secondary: Color { .gray }
 }
 
 struct SublexLockScreenWidget: Widget {

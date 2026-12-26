@@ -7,6 +7,7 @@ struct TodayView: View {
     @State private var showPinHelp = false
     @State private var showPinningOff = false
     @Environment(\.openURL) private var openURL
+    @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -32,7 +33,7 @@ struct TodayView: View {
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .background(SublexTheme.background)
+        .background(palette.background)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: model.today?.id)
         .sensoryFeedback(.success, trigger: model.isLearned) { !$0 && $1 }
         .sheet(isPresented: $showBookmark) {
@@ -111,7 +112,7 @@ struct TodayView: View {
                     LabeledContent("Current", value: model.streak.counted("day"))
                     LabeledContent("Best", value: model.bestStreak.counted("day"))
                 }
-                .foregroundStyle(.primary)
+                .themed(palette)
                 .monospacedDigit()
                 .frame(minWidth: 190)
                 .padding(22)
@@ -124,6 +125,7 @@ struct TodayView: View {
         Button(action: tapPin) {
             icon(model.isPinned ? "pin.fill" : "pin")
         }
+        .foregroundStyle(model.isPinned ? palette.accent : palette.secondary)
         .accessibilityLabel("Pin word")
         .accessibilityValue(model.isPinned ? "On" : "Off")
         .accessibilityAddTraits(.isToggle)
@@ -148,7 +150,7 @@ struct TodayView: View {
                     }
                 }
                 .font(.headline)
-                .foregroundStyle(model.isLearned ? SublexTheme.foreground : SublexTheme.background)
+                .foregroundStyle(model.isLearned ? palette.foreground : palette.onAccent)
                 .frame(maxWidth: .infinity, minHeight: 28)
             }
             .buttonStyle(.borderedProminent)

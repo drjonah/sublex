@@ -1,6 +1,6 @@
 # Sublex 1.2
 
-The daily word takes priority. The app uses two native tabs, monochrome controls, and serif word headings. There are no accounts, ads, paid features or voice playback.
+The daily word takes priority. The app uses two native tabs, a choice of six color themes with Mono as the default, and serif word headings. There are no accounts, ads, paid features or voice playback.
 
 ## Today
 
@@ -21,6 +21,8 @@ The stacked-card action appears after learning a word. Each session selects up t
 ## Settings and widgets
 
 Use four sections of native controls: Daily word, Appearance, Progress and About. Daily word holds the daily time and reminders. Ask for permission when enabling notifications. Show frequency and quiet hours only while enabled. The default quiet period runs from 10 PM to 7 AM. A notification or widget opens Today.
+
+Appearance opens a Theme screen with a live widget preview, System, Light or Dark, and six colors: Mono, Paper, Midnight, Moss, Rose and Marigold. Each color has a light and a dark look. Midnight stays dark blue in both. The app and Home Screen widgets use the chosen color and appearance. Pinned words always use the color’s dark look.
 
 Achievements opens Apple’s Game Center list when the player is signed in. Otherwise it opens Apple’s sign-in screen, or explains how to sign in when iOS offers none. Sublex never asks for sign-in on its own. Achievements cover 7-, 30- and 100-day streaks, 10, 50, 100 and 365 learned words, and one perfect five-card flashcard session.
 

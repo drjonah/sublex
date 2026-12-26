@@ -2,6 +2,7 @@ import SwiftUI
 
 struct AllListsView: View {
     let model: AppModel
+    @Environment(\.palette) private var palette
     @State private var searching = false
     @State private var query = ""
     @State private var sort: ListSort = .recent
@@ -19,8 +20,11 @@ struct AllListsView: View {
                 }
                 .padding(.vertical, 5)
             }
+            .listRowBackground(palette.background)
+            .listRowSeparatorTint(palette.line)
         }
         .listStyle(.plain)
+        .listBackground(palette.background)
         .overlay {
             if results.isEmpty {
                 if query.isEmpty {
