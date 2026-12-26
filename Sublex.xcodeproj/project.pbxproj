@@ -35,6 +35,7 @@
 		5651AC3EE77FF8C9867294B1 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5CB9843B6CDB006B1EEF25A /* AppModel.swift */; };
 		5C21ADAEC75A1D96DD66B9F8 /* Word.swift in Sources */ = {isa = PBXBuildFile; fileRef = B21E3F8FE28E70FE18EE983B /* Word.swift */; };
 		5C6F9F33B75DAA0390F421E5 /* CloudUserState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E8F6CB584EF19BB7EDF6FA4 /* CloudUserState.swift */; };
+		A1C0A1C0A1C0A1C0A1C0A101 /* AppIconManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0A1C0A1C0A1C0A1C0A102 /* AppIconManager.swift */; };
 		6098F7CD56456CB9293A7F8F /* GameCenterManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E093E060F398860705946AF /* GameCenterManager.swift */; };
 		61C9719F87FF66783FC35B01 /* AppVersion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 345D39402EE9CB93B7E64794 /* AppVersion.swift */; };
 		63A9324FBAB3D8CB838C68A5 /* CloudStateMerger.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD6389D084A26C66A701DDC7 /* CloudStateMerger.swift */; };
@@ -135,6 +136,7 @@
 		66FF64258C8D0138A9D6A448 /* SublexAchievement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SublexAchievement.swift; sourceTree = "<group>"; };
 		67F921306A5E78D796CB0BB7 /* M2Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = M2Tests.swift; sourceTree = "<group>"; };
 		6A71474FD3808392D9FF723A /* QueueEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueueEngine.swift; sourceTree = "<group>"; };
+		A1C0A1C0A1C0A1C0A1C0A102 /* AppIconManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconManager.swift; sourceTree = "<group>"; };
 		6E093E060F398860705946AF /* GameCenterManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameCenterManager.swift; sourceTree = "<group>"; };
 		6FBE63E4A8D76B44D0415564 /* WidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshot.swift; sourceTree = "<group>"; };
 		765B616F9CCB05CE9F0D9FF5 /* SublexTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SublexTests.swift; sourceTree = "<group>"; };
@@ -251,6 +253,7 @@
 				FD6389D084A26C66A701DDC7 /* CloudStateMerger.swift */,
 				F8391121506FF8EC6352F2DB /* CloudSyncEngine.swift */,
 				8E8F6CB584EF19BB7EDF6FA4 /* CloudUserState.swift */,
+				A1C0A1C0A1C0A1C0A1C0A102 /* AppIconManager.swift */,
 				6E093E060F398860705946AF /* GameCenterManager.swift */,
 				29772CFC7BA2845205A5EB8B /* LiveActivityManager.swift */,
 			);
@@ -485,6 +488,7 @@
 				5C6F9F33B75DAA0390F421E5 /* CloudUserState.swift in Sources */,
 				1E0C198B0DAA796444F125E9 /* DemoSeed.swift in Sources */,
 				78ED177BB3EDDEE88CA666CC /* FeedSync.swift in Sources */,
+				A1C0A1C0A1C0A1C0A1C0A101 /* AppIconManager.swift in Sources */,
 				6098F7CD56456CB9293A7F8F /* GameCenterManager.swift in Sources */,
 				1B2A62A90A816CAC528EA69C /* HistoryBank.swift in Sources */,
 				3CC96BAE43BE67F35864EBC0 /* ListCatalog.swift in Sources */,
@@ -617,7 +621,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -724,7 +728,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;

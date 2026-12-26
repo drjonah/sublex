@@ -65,6 +65,63 @@ final class ThemeTests: XCTestCase {
         XCTAssertTrue(snapshot.palette(systemIsDark: false, showsBackground: false).isDark)
     }
 
+    func testEveryIconIsInTheApp() throws {
+        let icons = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any])
+        let alternates = try XCTUnwrap(icons["CFBundleAlternateIcons"] as? [String: Any])
+        XCTAssertNil(ColorTheme.mono.iconName)
+        XCTAssertEqual(Set(alternates.keys), Set(ColorTheme.allCases.compactMap(\.iconName)))
+    }
+
+    func testIconFollowsTheTheme() {
+        let icon = FakeAppIcon()
+        let model = AppModel(words: [word], store: .temporary(), appIcon: icon)
+        model.updateSettings { $0.theme = .rose }
+        model.updateSettings { $0.appearance = .dark }
+        model.updateSettings { $0.theme = .mono }
+        XCTAssertEqual(icon.themes, [.rose, .mono])
+        model.matchAppIcon()
+        XCTAssertEqual(icon.themes, [.rose, .mono, .mono])
+    }
+
+    func testIconChangesOneAtATimeAndEndsOnTheLatestTheme() async {
+        var current: String?
+        var requests = [String?]()
+        var finishFirst: CheckedContinuation<Void, Never>?
+        let started = expectation(description: "first change started")
+        let settled = expectation(description: "latest theme applied")
+        let manager = AppIconManager(currentName: { current }, setName: { name in
+            requests.append(name)
+            if requests.count == 1 {
+                await withCheckedContinuation { finishFirst = $0; started.fulfill() }
+            }
+            current = name
+            if name == ColorTheme.moss.iconName { settled.fulfill() }
+        })
+        manager.match(.mono)
+        manager.match(.rose)
+        await fulfillment(of: [started], timeout: 5)
+        manager.match(.paper)
+        manager.match(.moss)
+        XCTAssertEqual(requests, ["AppIcon-Rose"])
+        finishFirst?.resume()
+        await fulfillment(of: [settled], timeout: 5)
+        XCTAssertEqual(requests, ["AppIcon-Rose", "AppIcon-Moss"])
+    }
+
+    func testRefusedIconChangeWaitsForTheNextTry() async throws {
+        var attempts = 0
+        let manager = AppIconManager(currentName: { nil }, setName: { _ in
+            attempts += 1
+            throw CocoaError(.featureUnsupported)
+        })
+        manager.match(.rose)
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(attempts, 1)
+        manager.match(.rose)
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(attempts, 2)
+    }
+
     private func contrast(_ first: Color, _ second: Color) -> Double {
         let lighter = max(luminance(first), luminance(second))
         let darker = min(luminance(first), luminance(second))
@@ -76,5 +133,14 @@ final class ThemeTests: XCTestCase {
         UIColor(color).getRed(&red, green: &green, blue: &blue, alpha: nil)
         let linear = [red, green, blue].map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
         return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+    }
+}
+
+@MainActor
+private final class FakeAppIcon: AppIconChanging {
+    private(set) var themes = [ColorTheme]()
+
+    func match(_ theme: ColorTheme) {
+        themes.append(theme)
     }
 }
