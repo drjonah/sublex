@@ -22,6 +22,7 @@ final class AppModel {
     private let cloudSync: CloudSyncEngine?
     private let notifications: NotificationManager?
     private let liveActivities: LiveActivitySyncing?
+    private let appIcon: AppIconChanging?
     private var shownActivityDays = Set<String>()
     private let gameCenter: GameCenterReporting?
     private(set) var loadFailed = false
@@ -44,7 +45,7 @@ final class AppModel {
          widgetStore: WidgetSnapshotStore = WidgetSnapshotStore(defaults: AppModel.isolatedDefaults()),
          reviewStore: ReviewStore = .temporary(),
          notifications: NotificationManager? = nil,
-         liveActivities: LiveActivitySyncing? = nil,
+         liveActivities: LiveActivitySyncing? = nil, appIcon: AppIconChanging? = nil,
          sync: FeedSync? = nil, cloudSync: CloudSyncEngine? = nil,
          gameCenter: GameCenterReporting? = nil, clock: @escaping () -> Date = Date.init) {
         let now = clock()
@@ -57,6 +58,7 @@ final class AppModel {
         self.reviewStore = reviewStore
         self.notifications = notifications
         self.liveActivities = liveActivities
+        self.appIcon = appIcon
         self.gameCenter = gameCenter
         self.clock = clock
         self.sync = sync
@@ -310,6 +312,11 @@ final class AppModel {
             syncNotifications()
         }
         if old.allowsPinning != next.allowsPinning { syncLiveActivity() }
+        if old.theme != next.theme { matchAppIcon() }
+    }
+
+    func matchAppIcon() {
+        appIcon?.match(settings.theme)
     }
 
     @discardableResult

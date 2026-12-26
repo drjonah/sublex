@@ -24,6 +24,8 @@ Use four sections of native controls: Daily word, Appearance, Progress and About
 
 Appearance opens a Theme screen with a live widget preview, System, Light or Dark, and six colors: Mono, Paper, Midnight, Moss, Rose and Marigold. Each color has a light and a dark look. Midnight stays dark blue in both. The app and Home Screen widgets use the chosen color and appearance. Pinned words always use the color’s dark look.
 
+The app icon always matches the color. Mono uses the original icon. iOS shows its own notice after each change, and picks the light, dark or tinted version from the Home Screen’s setting, not from System, Light or Dark in Sublex. If iOS refuses a change, Sublex tries again the next time it opens.
+
 Achievements opens Apple’s Game Center list when the player is signed in. Otherwise it opens Apple’s sign-in screen, or explains how to sign in when iOS offers none. Sublex never asks for sign-in on its own. Achievements cover 7-, 30- and 100-day streaks, 10, 50, 100 and 365 learned words, and one perfect five-card flashcard session.
 
 iCloud Sync shows its status. Syncing is automatic when the app opens and after a word or list changes. When it is unavailable, a note says to check the iCloud sign-in.
