@@ -80,7 +80,7 @@ struct ArchiveView: View {
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(list.name).font(.body.weight(.medium)).lineLimit(1)
                                     Text(list.wordCount.counted("word"))
-                                        .font(.caption).foregroundStyle(.secondary)
+                                        .font(.caption).foregroundStyle(palette.secondary)
                                 }
                                 .frame(minWidth: 110, maxWidth: 200, alignment: .leading)
                                 .padding(.horizontal, 14).padding(.vertical, 10)
@@ -115,7 +115,7 @@ struct ArchiveView: View {
             }
             if entries.isEmpty {
                 Text(searching ? "No matching words." : "Learned and missed words will appear here.")
-                    .foregroundStyle(.secondary).padding(.vertical)
+                    .foregroundStyle(palette.secondary).padding(.vertical)
             }
             ForEach(entries) { entry in
                 NavigationLink(value: entry.word) {
@@ -128,13 +128,14 @@ struct ArchiveView: View {
 
     private func sectionTitle(_ title: String) -> some View {
         Text(title.uppercased()).font(.caption.weight(.medium)).tracking(1.2)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(palette.secondary)
     }
 }
 
 private struct HistoryRow: View {
     let entry: HistoryEntry
     let saved: Bool
+    @Environment(\.palette) private var palette
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -145,13 +146,13 @@ private struct HistoryRow: View {
                 Text(entry.word.word).font(.system(.title2, design: .serif))
                 if !typeSize.isAccessibilitySize { Spacer() }
                 Text("\(entry.date.formatted(.dateTime.month(.abbreviated).day())) · \(entry.word.historyTag)")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(palette.secondary)
                 if saved { Image(systemName: "bookmark.fill").font(.caption).accessibilityLabel("Saved") }
             }
             if entry.missed {
                 Label("Missed", systemImage: "clock.arrow.circlepath")
                     .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(palette.secondary)
             }
             Text(entry.word.definition).font(.subheadline).foregroundStyle(.primary.opacity(0.8))
                 .lineLimit(typeSize.isAccessibilitySize ? nil : 2)

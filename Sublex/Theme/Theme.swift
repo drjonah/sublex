@@ -20,11 +20,25 @@ extension EnvironmentValues {
     }
 }
 
+/// Keeps the value of a settings row gray once the rows have a text color of their own.
+private struct SecondaryValueStyle: LabeledContentStyle {
+    let color: Color
+
+    func makeBody(configuration: Configuration) -> some View {
+        LabeledContent {
+            configuration.content.foregroundStyle(color)
+        } label: {
+            configuration.label
+        }
+    }
+}
+
 extension View {
     /// Sets the text, control and background colors for everything inside.
     func themed(_ palette: Palette) -> some View {
         foregroundStyle(palette.foreground, palette.secondary)
             .tint(palette.accent)
+            .labeledContentStyle(SecondaryValueStyle(color: palette.secondary))
             .environment(\.palette, palette)
     }
 

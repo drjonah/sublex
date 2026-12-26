@@ -16,7 +16,7 @@ struct AllListsView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(list.name).font(.system(.title3, design: .serif))
                     Text(list.wordCount.counted("word"))
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(palette.secondary)
                 }
                 .padding(.vertical, 5)
             }
@@ -29,7 +29,8 @@ struct AllListsView: View {
             if results.isEmpty {
                 if query.isEmpty {
                     ContentUnavailableView("No lists yet", systemImage: "bookmark",
-                                           description: Text("Tap + to create your first list."))
+                                           description: Text("Tap + to create your first list.")
+                                               .foregroundStyle(palette.secondary))
                 } else { ContentUnavailableView.search(text: query) }
             }
         }

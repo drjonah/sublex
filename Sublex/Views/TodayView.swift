@@ -22,7 +22,8 @@ struct TodayView: View {
                             .transition(.opacity)
                     } else {
                         ContentUnavailableView("You’re all caught up", systemImage: "checkmark",
-                                               description: Text("Explore your learned words in Archive."))
+                                               description: Text("Explore your learned words in Archive.")
+                                                   .foregroundStyle(palette.secondary))
                     }
                     Spacer(minLength: 0)
                     learnButton
@@ -77,7 +78,7 @@ struct TodayView: View {
                 actions
             }
         }
-        .foregroundStyle(.secondary)
+        .foregroundStyle(palette.secondary)
         .buttonStyle(.plain)
     }
 
@@ -219,13 +220,14 @@ struct WordTitle: View {
 struct PhoneticLine: View {
     let word: Word
     let style: PronunciationStyle
+    @Environment(\.palette) private var palette
     @Environment(\.multilineTextAlignment) private var alignment
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 pronunciation
-                Text("·").foregroundStyle(.secondary).accessibilityHidden(true)
+                Text("·").foregroundStyle(palette.secondary).accessibilityHidden(true)
                 tag
             }
             .fixedSize(horizontal: true, vertical: false)
@@ -245,6 +247,6 @@ struct PhoneticLine: View {
     }
 
     private var tag: some View {
-        Text(word.tag).italic(!word.isCulture).font(.body).foregroundStyle(.secondary)
+        Text(word.tag).italic(!word.isCulture).font(.body).foregroundStyle(palette.secondary)
     }
 }
