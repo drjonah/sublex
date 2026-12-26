@@ -18,7 +18,7 @@ struct ListDetailView: View {
                 NavigationLink(value: word) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(word.word).font(.system(.title2, design: .serif))
-                        Text(word.definition).font(.subheadline).foregroundStyle(.secondary)
+                        Text(word.definition).font(.subheadline).foregroundStyle(palette.secondary)
                     }
                     .padding(.vertical, 6)
                 }
@@ -37,7 +37,8 @@ struct ListDetailView: View {
                 if words.isEmpty {
                     if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         ContentUnavailableView("No saved words", systemImage: "bookmark",
-                                               description: Text("Use the bookmark on a word to add it here."))
+                                               description: Text("Use the bookmark on a word to add it here.")
+                                                   .foregroundStyle(palette.secondary))
                     } else {
                         ContentUnavailableView.search(text: query)
                     }

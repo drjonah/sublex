@@ -14,14 +14,14 @@ struct ThemeView: View {
                 .pickerStyle(.segmented)
                 Text("Color")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(palette.secondary)
                     .accessibilityAddTraits(.isHeader)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 10)], spacing: 12) {
                     ForEach(ColorTheme.allCases, content: tile)
                 }
                 Text("Your theme also applies to the Home Screen widget and pinned words.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(palette.secondary)
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 14)

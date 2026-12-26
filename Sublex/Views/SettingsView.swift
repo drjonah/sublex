@@ -18,7 +18,7 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Group {
-                Section("Daily word") {
+                Section {
                     DatePicker("Daily time", selection: model.binding(\.dropTimeDate), displayedComponents: .hourAndMinute)
                     if notifications.authorizationStatus == .denied {
                         Button("Allow notifications in Settings") {
@@ -39,6 +39,8 @@ struct SettingsView: View {
                             LabeledContent("Quiet hours", value: quietLabel)
                         }
                     }
+                } header: {
+                    Text("Daily word").foregroundStyle(palette.secondary)
                 }
                 Section {
                     if canPin {
@@ -50,13 +52,14 @@ struct SettingsView: View {
                         }
                     }
                 } header: {
-                    Text("Lock Screen")
+                    Text("Lock Screen").foregroundStyle(palette.secondary)
                 } footer: {
                     Text(canPin
                         ? "Tap the pin on Today to show the word on your Lock Screen and in the Dynamic Island."
                         : "Live Activities are off for Sublex in iOS Settings, so words can’t be pinned.")
+                        .foregroundStyle(palette.secondary)
                 }
-                Section("Appearance") {
+                Section {
                     NavigationLink {
                         ThemeView(model: model)
                     } label: {
@@ -71,29 +74,32 @@ struct SettingsView: View {
                         set: { shown in model.updateSettings { $0.widgetDisplay = shown ? .wordAndDefinition : .wordOnly } }
                     ))
                     .tint(palette.track)
+                } header: {
+                    Text("Appearance").foregroundStyle(palette.secondary)
                 }
                 Section {
                     Button(action: openAchievements) {
                         LabeledContent("Achievements") {
                             if !model.isGameCenterAuthenticated { Text("Signed out") }
                         }
-                        .foregroundStyle(palette.foreground, palette.secondary)
+                        .foregroundStyle(palette.foreground)
                     }
                     LabeledContent("iCloud Sync", value: model.cloudSyncStatus.label)
                 } header: {
-                    Text("Progress")
+                    Text("Progress").foregroundStyle(palette.secondary)
                 } footer: {
                     if model.cloudSyncStatus == .unavailable {
                         Text("Check that you’re signed in to iCloud. Sublex tries again each time you open it.")
+                            .foregroundStyle(palette.secondary)
                     }
                 }
                 Section {
                     Link("Privacy Policy", destination: URL(string: "https://drjonah.github.io/sublex/privacy.html")!)
                     Link("GitHub", destination: URL(string: "https://github.com/drjonah/sublex")!)
                 } header: {
-                    Text("About")
+                    Text("About").foregroundStyle(palette.secondary)
                 } footer: {
-                    Text(AppVersion.label()).frame(maxWidth: .infinity).padding(.top, 20)
+                    Text(AppVersion.label()).foregroundStyle(palette.secondary).frame(maxWidth: .infinity).padding(.top, 20)
                 }
             }
             .cardRows(palette)
@@ -157,6 +163,7 @@ private struct QuietHoursView: View {
                 DatePicker("Until", selection: model.binding(\.quietEndDate), displayedComponents: .hourAndMinute)
             } footer: {
                 Text("Reminders are silent during these hours. Set both times to the same value to turn quiet hours off.")
+                    .foregroundStyle(palette.secondary)
             }
             .cardRows(palette)
         }
