@@ -40,6 +40,10 @@ enum ColorTheme: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String { rawValue.capitalized }
 
+    /// The matching icon in `Assets.xcassets`. Mono is the primary icon, which iOS restores with `nil`.
+    /// Never pass "AppIcon": on iOS 26.1 that blocks every later change until the iPhone restarts.
+    var iconName: String? { self == .mono ? nil : "AppIcon-\(title)" }
+
     /// Midnight's light look is dark too, so system controls and the status bar must be light on it.
     var isAlwaysDark: Bool { self == .midnight }
 

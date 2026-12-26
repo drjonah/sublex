@@ -19,7 +19,7 @@ struct ThemeView: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 10)], spacing: 12) {
                     ForEach(ColorTheme.allCases, content: tile)
                 }
-                Text("Your theme also applies to the Home Screen widget and pinned words.")
+                Text("Your theme also applies to the app icon, Home Screen widget and pinned words.")
                     .font(.footnote)
                     .foregroundStyle(palette.secondary)
             }
