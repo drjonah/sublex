@@ -35,7 +35,7 @@ struct ThemeView: View {
     private var preview: some View {
         WidgetWordView(snapshot: model.widgetPreview, palette: palette, isSmall: true)
             .padding(16)
-            .frame(width: 158, height: 158)
+            .frame(width: 170, height: 170)
             .background(palette.background, in: .rect(cornerRadius: 24))
             .frame(maxWidth: .infinity)
             .padding(.vertical, 20)
