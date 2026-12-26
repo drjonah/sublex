@@ -15,6 +15,8 @@ enum NudgeIntensity: String, Codable, CaseIterable, Identifiable {
 /// Persisted local preferences.
 struct AppSettings: Codable, Equatable {
     var appearance: AppearanceMode = .system
+    /// Missing on upgrades. Treat `nil` as Mono.
+    var colorTheme: ColorTheme?
     var pronunciationStyle: PronunciationStyle?
     var dropHour: Int = 7
     var dropMinute: Int = 0
@@ -59,6 +61,11 @@ struct AppSettings: Codable, Equatable {
         set { pinningEnabled = newValue }
     }
 
+    var theme: ColorTheme {
+        get { colorTheme ?? .mono }
+        set { colorTheme = newValue }
+    }
+
     private static func time(hour: Int, minute: Int) -> Date {
         Calendar.current.date(bySettingHour: hour, minute: minute, second: 0, of: Date()) ?? Date()
     }
@@ -68,5 +75,3 @@ struct AppSettings: Codable, Equatable {
         return (calendar.component(.hour, from: date), calendar.component(.minute, from: date))
     }
 }
-
-extension AppearanceMode: Codable {}

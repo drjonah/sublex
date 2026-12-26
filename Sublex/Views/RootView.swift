@@ -6,8 +6,18 @@ struct RootView: View {
     @Bindable var model: AppModel
     let notifications: NotificationManager
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var colorScheme
+    /// The iPhone's own setting, which `colorScheme` hides while a theme is always dark.
+    @State private var sceneIsDark = UITraitCollection.current.userInterfaceStyle == .dark
+    @State private var watchesScene = false
     @State private var tab: AppTab = DemoSeed.isActive && !DemoSeed.wantsToday ? .archive : .today
     @State private var showReview = DemoSeed.wantsReview
+
+    private var palette: Palette {
+        let theme = model.settings.theme
+        let systemIsDark = theme.isAlwaysDark ? sceneIsDark : colorScheme == .dark
+        return theme.palette(dark: model.settings.appearance.isDark(system: systemIsDark))
+    }
 
     var body: some View {
         TabView(selection: $tab) {
@@ -20,9 +30,10 @@ struct RootView: View {
             .tabItem { Label("Archive", systemImage: "archivebox") }
             .tag(AppTab.archive)
         }
-        .tint(SublexTheme.foreground)
-        .preferredColorScheme(model.settings.appearance.colorScheme)
-        .fullScreenCover(isPresented: $showReview) { ReviewView(model: model).tint(SublexTheme.foreground) }
+        .fullScreenCover(isPresented: $showReview) { ReviewView(model: model) }
+        .themed(palette)
+        .preferredColorScheme(model.settings.theme.colorScheme(for: model.settings.appearance))
+        .onAppear(perform: watchScene)
         .alert("Couldn’t save changes", isPresented: $model.saveFailed) {
             Button("Retry") { model.retrySaving() }
             Button("Cancel", role: .cancel) {}
@@ -48,6 +59,16 @@ struct RootView: View {
                 try await Task.sleep(for: .seconds(delay + 0.1))
                 if !Task.isCancelled { model.refresh() }
             } catch { return }
+        }
+    }
+
+    private func watchScene() {
+        guard !watchesScene,
+              let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
+        watchesScene = true
+        sceneIsDark = scene.traitCollection.userInterfaceStyle == .dark
+        scene.registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (scene: UIWindowScene, _: UITraitCollection) in
+            sceneIsDark = scene.traitCollection.userInterfaceStyle == .dark
         }
     }
 

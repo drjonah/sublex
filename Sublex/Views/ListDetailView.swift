@@ -4,6 +4,7 @@ struct ListDetailView: View {
     let model: AppModel
     let listID: UUID
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.palette) private var palette
     @State private var query = ""
     @State private var searching = false
     @State private var showRename = false
@@ -21,6 +22,8 @@ struct ListDetailView: View {
                     }
                     .padding(.vertical, 6)
                 }
+                .listRowBackground(palette.background)
+                .listRowSeparatorTint(palette.line)
                 .swipeActions(allowsFullSwipe: false) {
                     Button("Remove", role: .destructive) { model.removeWord(word.id, from: listID) }
                 }
@@ -29,6 +32,7 @@ struct ListDetailView: View {
                 }
             }
             .listStyle(.plain)
+            .listBackground(palette.background)
             .overlay {
                 if words.isEmpty {
                     if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {

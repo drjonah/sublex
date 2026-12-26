@@ -4,6 +4,7 @@ struct ArchiveView: View {
     let model: AppModel
     let notifications: NotificationManager
     @Binding var showReview: Bool
+    @Environment(\.palette) private var palette
     @State private var showSettings = DemoSeed.wantsSettings
     @State private var searching = false
     @State private var query = ""
@@ -20,7 +21,7 @@ struct ArchiveView: View {
             .padding(.bottom, 20)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(SublexTheme.background)
+        .background(palette.background)
         .navigationTitle("Archive")
         .sublexSearch(text: $query, presented: $searching, prompt: "Search history")
         #if DEBUG
@@ -83,7 +84,7 @@ struct ArchiveView: View {
                                 }
                                 .frame(minWidth: 110, maxWidth: 200, alignment: .leading)
                                 .padding(.horizontal, 14).padding(.vertical, 10)
-                                .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 14))
+                                .background(palette.raised, in: .rect(cornerRadius: 14))
                             }
                             .buttonStyle(.plain)
                         }

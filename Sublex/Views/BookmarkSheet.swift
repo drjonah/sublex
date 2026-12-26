@@ -4,12 +4,13 @@ struct BookmarkSheet: View {
     let model: AppModel
     let wordID: String
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.palette) private var palette
     @State private var showNew = false
 
     var body: some View {
         NavigationStack {
             ZStack {
-                SublexTheme.background.ignoresSafeArea()
+                palette.background.ignoresSafeArea()
                 List {
                     ForEach(model.lists) { list in
                         Button {
@@ -22,24 +23,24 @@ struct BookmarkSheet: View {
                             HStack {
                                 Text(list.name)
                                     .font(.system(.title3, design: .serif))
-                                    .foregroundStyle(SublexTheme.foreground)
+                                    .foregroundStyle(palette.foreground)
                                 Spacer()
                                 if list.contains(wordID) {
                                     Image(systemName: "checkmark")
-                                        .foregroundStyle(SublexTheme.foreground)
+                                        .foregroundStyle(palette.foreground)
                                 }
                             }
                         }
-                        .listRowBackground(SublexTheme.background)
+                        .listRowBackground(palette.background)
                     }
                     Button {
                         showNew = true
                     } label: {
                         Label("New list", systemImage: "plus")
                             .font(.body)
-                            .foregroundStyle(SublexTheme.foreground)
+                            .foregroundStyle(palette.foreground)
                     }
-                    .listRowBackground(SublexTheme.background)
+                    .listRowBackground(palette.background)
                 }
                 .scrollContentBackground(.hidden)
             }
@@ -48,13 +49,14 @@ struct BookmarkSheet: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
-                        .foregroundStyle(SublexTheme.foreground)
+                        .foregroundStyle(palette.foreground)
                 }
             }
             .newListAlert(isPresented: $showNew) { name in
                 if let list = model.createList(named: name) { model.addWord(wordID, to: list.id) }
             }
         }
+        .themed(palette)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }

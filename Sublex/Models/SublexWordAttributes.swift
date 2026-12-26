@@ -11,6 +11,8 @@ struct SublexWordAttributes: ActivityAttributes {
         var shortDefinition: String
         var dateLabel: String
         var isLearned: Bool
+        /// Missing in words pinned before themes.
+        var theme: ColorTheme?
 
         var metaLine: String {
             [phonetic, partOfSpeech].filter { !$0.isEmpty }.joined(separator: " · ")
@@ -24,14 +26,16 @@ struct SublexWordAttributes: ActivityAttributes {
 extension SublexWordAttributes.ContentState {
     static let definitionLimit = 88
 
-    static func make(word: Word, isLearned: Bool, date: Date, calendar: Calendar = .current) -> Self {
+    static func make(word: Word, isLearned: Bool, date: Date, theme: ColorTheme = .mono,
+                     calendar: Calendar = .current) -> Self {
         Self(
             word: word.word,
             phonetic: word.phonetic,
             partOfSpeech: word.tag,
             shortDefinition: word.definition.firstSentence(limit: definitionLimit),
             dateLabel: dateLabel(for: date, calendar: calendar),
-            isLearned: isLearned
+            isLearned: isLearned,
+            theme: theme
         )
     }
 
