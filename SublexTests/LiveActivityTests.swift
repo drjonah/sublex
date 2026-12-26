@@ -74,8 +74,8 @@ final class LiveActivityContentStateTests: XCTestCase {
 
 final class LiveActivityPreferenceTests: XCTestCase {
     func testMissingPreferenceDefaultsOn() {
-        XCTAssertNil(AppSettings.default.dynamicIslandEnabled)
-        XCTAssertTrue(AppSettings.default.showsDynamicIsland)
+        XCTAssertNil(AppSettings.default.pinningEnabled)
+        XCTAssertTrue(AppSettings.default.allowsPinning)
     }
 
     func testTogglePreferencePersists() {
@@ -85,13 +85,13 @@ final class LiveActivityPreferenceTests: XCTestCase {
         let store = SettingsStore(defaults: defaults)
 
         var settings = AppSettings.default
-        settings.dynamicIslandEnabled = false
+        settings.pinningEnabled = false
         store.save(settings)
-        XCTAssertEqual(store.load().dynamicIslandEnabled, false)
+        XCTAssertEqual(store.load().pinningEnabled, false)
 
-        settings.dynamicIslandEnabled = true
+        settings.pinningEnabled = true
         store.save(settings)
-        XCTAssertEqual(store.load().dynamicIslandEnabled, true)
+        XCTAssertEqual(store.load().pinningEnabled, true)
         defaults.removePersistentDomain(forName: suite)
     }
 
@@ -110,17 +110,17 @@ final class LiveActivityPreferenceTests: XCTestCase {
             store: ProgressStore(fileURL: progressURL),
             settingsStore: SettingsStore(defaults: defaults)
         )
-        XCTAssertTrue(model.settings.showsDynamicIsland)
-        model.updateSettings { $0.showsDynamicIsland = false }
-        XCTAssertFalse(model.settings.showsDynamicIsland)
+        XCTAssertTrue(model.settings.allowsPinning)
+        model.updateSettings { $0.allowsPinning = false }
+        XCTAssertFalse(model.settings.allowsPinning)
 
         let reopened = AppModel(
             words: words,
             store: ProgressStore(fileURL: progressURL),
             settingsStore: SettingsStore(defaults: defaults)
         )
-        XCTAssertFalse(reopened.settings.showsDynamicIsland)
-        XCTAssertEqual(reopened.settings.dynamicIslandEnabled, false)
+        XCTAssertFalse(reopened.settings.allowsPinning)
+        XCTAssertEqual(reopened.settings.pinningEnabled, false)
         defaults.removePersistentDomain(forName: suite)
     }
 }
@@ -138,12 +138,12 @@ final class LiveActivityLifecycleTests: XCTestCase {
         links: []
     )
 
-    private func request(preferenceEnabled: Bool = true, isLearned: Bool = false) -> LiveActivityRequest {
-        LiveActivityRequest(preferenceEnabled: preferenceEnabled, word: word, isLearned: isLearned,
-                            date: Date(), nextDrop: Date(), upcomingWord: nil, followingDrop: Date())
+    private func request(allowed: Bool = true, change: PinChange = .none, isLearned: Bool = false) -> LiveActivityRequest {
+        LiveActivityRequest(pinningAllowed: allowed, change: change, word: word, isLearned: isLearned,
+                            date: Date(), nextDrop: Date())
     }
 
-    func testAWordIsShownBeforeAndAfterItIsLearned() throws {
+    func testAPinnedWordShowsBeforeAndAfterItIsLearned() throws {
         let state = try XCTUnwrap(request().content(activitiesEnabled: true))
         XCTAssertEqual(state.word, "laconic")
         XCTAssertFalse(state.isLearned)
@@ -151,123 +151,122 @@ final class LiveActivityLifecycleTests: XCTestCase {
         XCTAssertTrue(learned.isLearned)
     }
 
-    func testDisabledPreferenceOrAuthorizationDismisses() {
-        XCTAssertNil(request(preferenceEnabled: false).content(activitiesEnabled: true))
-        XCTAssertNil(request().content(activitiesEnabled: false))
+    func testNothingShowsWhenUnpinnedOrNotAllowed() {
+        XCTAssertNil(request(change: .unpin).content(activitiesEnabled: true))
+        XCTAssertNil(request(allowed: false, change: .pin).content(activitiesEnabled: true))
+        XCTAssertNil(request(change: .pin).content(activitiesEnabled: false))
+    }
+
+    func testAWordIsPinnedOnlyByTappingThePin() {
+        let fake = FakeLiveActivities()
+        let model = makeModel(liveActivities: fake)
+        model.refresh()
+        model.learn()
+        XCTAssertFalse(model.isPinned)
+        model.togglePin()
+        XCTAssertTrue(model.isPinned)
     }
 
     func testAPinnedWordStaysAfterItIsLearned() {
-        let fake = RecordingLiveActivitySync()
+        let fake = FakeLiveActivities()
         let model = makeModel(liveActivities: fake)
-        fake.show()
+        model.togglePin()
         model.learn()
         XCTAssertTrue(model.isLearned)
         XCTAssertEqual(fake.lastSync?.isLearned, true)
-        XCTAssertEqual(fake.endCount, 0)
         XCTAssertTrue(model.isPinned)
     }
 
-    func testTurningToggleOffEndsActivity() {
-        let fake = RecordingLiveActivitySync()
-        let model = makeModel(liveActivities: fake)
-        model.updateSettings { $0.showsDynamicIsland = false }
-        XCTAssertGreaterThanOrEqual(fake.endCount, 1)
-        XCTAssertEqual(fake.lastSync?.preferenceEnabled, false)
-    }
-
-    func testPinFollowsTheLockScreen() {
-        let fake = RecordingLiveActivitySync()
-        let model = makeModel(liveActivities: fake)
+    func testUnpinningKeepsPinningAllowed() {
+        let model = makeModel(liveActivities: FakeLiveActivities())
+        model.togglePin()
+        model.togglePin()
         XCTAssertFalse(model.isPinned)
-        fake.show()
+        XCTAssertTrue(model.settings.allowsPinning)
+        model.refresh()
+        XCTAssertFalse(model.isPinned)
+        model.togglePin()
         XCTAssertTrue(model.isPinned)
-        fake.shownDaysChanged?(["2001-01-01"])
-        XCTAssertFalse(model.isPinned)
     }
 
-    func testOneTapRestoresADismissedWord() {
-        let fake = RecordingLiveActivitySync()
+    func testASwipedAwayWordStaysAwayUntilPinnedAgain() {
+        let fake = FakeLiveActivities()
         let model = makeModel(liveActivities: fake)
-        fake.show()
-        fake.shownDaysChanged?([])
+        model.togglePin()
+        fake.shownDay = nil
         XCTAssertFalse(model.isPinned)
         model.refresh()
-        XCTAssertFalse(fake.lastPin)
+        XCTAssertFalse(model.isPinned)
         model.togglePin()
-        XCTAssertTrue(fake.lastPin)
-        XCTAssertTrue(model.settings.showsDynamicIsland)
+        XCTAssertTrue(model.isPinned)
     }
 
-    func testUnpinningLastsUntilPinnedAgain() {
-        let fake = RecordingLiveActivitySync()
-        let model = makeModel(liveActivities: fake)
-        fake.show()
+    func testANewWordStartsUnpinned() {
+        var now = Date()
+        let model = makeModel(liveActivities: FakeLiveActivities(), clock: { now })
         model.togglePin()
-        XCTAssertFalse(model.isPinned)
+        XCTAssertTrue(model.isPinned)
+        now = model.nextDrop
         model.refresh()
-        XCTAssertEqual(fake.lastSync?.preferenceEnabled, false)
-        XCTAssertFalse(fake.lastPin)
-        model.togglePin()
-        XCTAssertEqual(fake.lastSync?.preferenceEnabled, true)
-        XCTAssertTrue(fake.lastPin)
+        XCTAssertFalse(model.isPinned)
     }
 
-    func testALearnedWordCanBeUnpinnedAndPinned() {
-        let fake = RecordingLiveActivitySync()
-        let model = makeModel(liveActivities: fake)
-        fake.show()
-        model.learn()
+    func testTurningPinningOffRemovesTheWordAndOnDoesNotRestoreIt() {
+        let model = makeModel(liveActivities: FakeLiveActivities())
+        model.togglePin()
+        model.updateSettings { $0.allowsPinning = false }
+        XCTAssertFalse(model.isPinned)
         model.togglePin()
         XCTAssertFalse(model.isPinned)
-        XCTAssertNil(fake.lastSync?.content(activitiesEnabled: true))
-        fake.shownDaysChanged?([])
+        model.updateSettings { $0.allowsPinning = true }
+        XCTAssertFalse(model.isPinned)
+    }
 
-        model.togglePin()
-        XCTAssertTrue(fake.lastPin)
-        XCTAssertNotNil(fake.lastSync?.content(activitiesEnabled: true))
-        fake.show()
+    func testThePromptTurnsPinningOnAndPins() {
+        let model = makeModel(liveActivities: FakeLiveActivities())
+        model.updateSettings { $0.allowsPinning = false }
+        model.allowPinningAndPin()
+        XCTAssertTrue(model.settings.allowsPinning)
         XCTAssertTrue(model.isPinned)
     }
 
     func testBlockedLiveActivitiesAreNeverPinned() {
-        let fake = RecordingLiveActivitySync()
+        let fake = FakeLiveActivities()
         let model = makeModel(liveActivities: fake)
-        fake.show()
+        model.togglePin()
         fake.areActivitiesEnabled = false
         XCTAssertFalse(model.areLiveActivitiesEnabled)
         XCTAssertFalse(model.isPinned)
     }
 
-    private func makeModel(liveActivities: RecordingLiveActivitySync) -> AppModel {
+    private func makeModel(liveActivities: FakeLiveActivities, clock: @escaping () -> Date = Date.init) -> AppModel {
         AppModel(
             words: [word],
             store: ProgressStore.temporary(),
-            liveActivities: liveActivities
+            liveActivities: liveActivities,
+            clock: clock
         )
     }
 }
 
+/// Follows the same rules as `LiveActivityManager`, without a Lock Screen.
 @MainActor
-final class RecordingLiveActivitySync: LiveActivitySyncing {
+final class FakeLiveActivities: LiveActivitySyncing {
     var areActivitiesEnabled = true
-    var lastSync: LiveActivityRequest?
-    var lastPin = false
-    var endCount = 0
-    var shownDaysChanged: (@MainActor (Set<String>) -> Void)?
+    private(set) var lastSync: LiveActivityRequest?
+    private var shownDaysChanged: (@MainActor (Set<String>) -> Void)?
+    var shownDay: String? {
+        didSet { shownDaysChanged?(Set([shownDay].compactMap { $0 })) }
+    }
 
-    func sync(_ request: LiveActivityRequest, pin: Bool, onScheduled: @escaping @MainActor (Date?) -> Void) {
+    func sync(_ request: LiveActivityRequest) {
         lastSync = request
-        lastPin = pin
-        if request.content(activitiesEnabled: areActivitiesEnabled) == nil { endCount += 1 }
+        let day = Calendar.current.civilDateString(for: request.date)
+        let mayShow = request.content(activitiesEnabled: areActivitiesEnabled) != nil
+        shownDay = mayShow && (request.change == .pin || shownDay == day) ? day : nil
     }
 
     func observeShownDays(_ onChange: @escaping @MainActor (Set<String>) -> Void) {
         shownDaysChanged = onChange
-    }
-
-    /// Puts the last requested word on the Lock Screen.
-    func show() {
-        guard let date = lastSync?.date else { return }
-        shownDaysChanged?([Calendar.current.civilDateString(for: date)])
     }
 }

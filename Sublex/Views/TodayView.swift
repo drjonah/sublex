@@ -5,6 +5,7 @@ struct TodayView: View {
     @State private var showStreak = false
     @State private var showBookmark = false
     @State private var showPinHelp = false
+    @State private var showPinningOff = false
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -44,6 +45,22 @@ struct TodayView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("Allow Live Activities for Sublex in iOS Settings to pin words to the Lock Screen and Dynamic Island.")
+        }
+        .alert("Pinning is off", isPresented: $showPinningOff) {
+            Button("Turn On and Pin") { model.allowPinningAndPin() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Turn it on to show this word on your Lock Screen and in the Dynamic Island.")
+        }
+    }
+
+    private func tapPin() {
+        if !model.areLiveActivitiesEnabled {
+            showPinHelp = true
+        } else if !model.settings.allowsPinning {
+            showPinningOff = true
+        } else {
+            model.togglePin()
         }
     }
 
@@ -104,9 +121,7 @@ struct TodayView: View {
     }
 
     private var pinButton: some View {
-        Button {
-            if model.areLiveActivitiesEnabled { model.togglePin() } else { showPinHelp = true }
-        } label: {
+        Button(action: tapPin) {
             icon(model.isPinned ? "pin.fill" : "pin")
         }
         .accessibilityLabel("Pin word")
