@@ -13,7 +13,7 @@ struct SublexLiveActivity: Widget {
             let palette = context.state.palette
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    SublexMonogram(color: palette.foreground)
+                    SublexMonogram(color: palette.accent)
                         .padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.center) {
@@ -21,7 +21,7 @@ struct SublexLiveActivity: Widget {
                         .font(.system(.title2, design: .serif))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
-                        .foregroundStyle(palette.foreground)
+                        .foregroundStyle(palette.accent)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 4) {
@@ -38,17 +38,17 @@ struct SublexLiveActivity: Widget {
                     .padding(.horizontal, 4)
                 }
             } compactLeading: {
-                SublexMonogram(color: palette.foreground)
+                SublexMonogram(color: palette.accent)
             } compactTrailing: {
                 Text(context.state.word)
                     .font(.system(size: 14, design: .serif))
-                    .foregroundStyle(palette.foreground)
+                    .foregroundStyle(palette.accent)
                     .lineLimit(1)
                     .minimumScaleFactor(0.4)
                     // A wider island hides the Wi-Fi and battery icons.
                     .frame(maxWidth: 52)
             } minimal: {
-                SublexMonogram(color: palette.foreground)
+                SublexMonogram(color: palette.accent)
             }
             .widgetURL(URL(string: "sublex://today"))
             .keylineTint(palette.accent)
